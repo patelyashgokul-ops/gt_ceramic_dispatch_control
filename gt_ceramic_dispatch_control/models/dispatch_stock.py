@@ -86,8 +86,8 @@ class Picking(models.Model):
         moves = self._ceramic_scope()
         operations = moves.move_line_ids.filtered(lambda ml: ml.picked and ml.quantity > 0)
         operations.check_access('read')
-        if not operations or any(not m.move_line_ids.filtered(lambda ml: ml.picked and ml.quantity > 0) for m in moves):
-            raise ValidationError(_('Each ceramic move requires explicitly picked prepared execution lines; reservations alone are insufficient.'))
+        if not operations:
+            raise ValidationError(_('Explicitly picked prepared ceramic execution lines are required; reservations alone are insufficient.'))
         if any(ml.owner_id or ml.uom_id != ml.product_id.uom_id or ml.company_id != self.company_id or not ml.lot_id for ml in operations):
             raise ValidationError(_('Prepared ceramic operations require a lot, company-owned stock and the configured base UoM.'))
         sequence = self.env['ir.sequence'].sudo().search([('code', '=', 'gt.ceramic.dispatch'), ('company_id', '=', self.company_id.id)], limit=1)

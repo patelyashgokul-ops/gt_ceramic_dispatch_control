@@ -682,3 +682,72 @@ class TestPhase3(CeramicCase):
         doc = self.verified()
         self.assertNotEqual(doc.picking_id.state, 'done')
         self.assertEqual(doc.snapshot_ids.payload['plan'][0]['quantity'], 8)
+
+    def test_partial_unpicked_move_is_not_shortage(self):
+        picking = self.prepared(qty=4, ordered=8)
+        picking.move_ids.copy({'picking_id': picking.id, 'move_line_ids': [], 'picked': False, 'product_uom_qty': 4})
+        doc = self.document(picking)
+        self.assertEqual(sum(doc.line_ids.mapped('quantity')), 4)
+        self.assertTrue(self.ready(doc).action_verify())
+
+    def test_mixed_nonceramic_package_scope(self):
+        picking = self.prepared()
+        product = self.env['product.product'].create({'name': 'Unrelated package content', 'is_storable': True})
+        move = self.env['stock.move'].create({'picking_id': picking.id, 'product_id': product.id,
+            'product_uom_qty': 5, 'uom_id': product.uom_id.id, 'location_id': picking.location_id.id,
+            'location_dest_id': picking.location_dest_id.id, 'company_id': self.company.id})
+        move._action_confirm()
+        self.env['stock.move.line'].create({'picking_id': picking.id, 'move_id': move.id, 'product_id': product.id,
+            'quantity': 5, 'uom_id': product.uom_id.id, 'picked': True,
+            'location_id': picking.location_id.id, 'location_dest_id': picking.location_dest_id.id})
+        package = self.env['stock.package'].create({'name': 'MIXED-CERAMIC-ORDINARY'})
+        picking.move_line_ids.result_package_id = package
+        doc = self.document(picking)
+        pallet = self.pallet(doc, package_id=package.id)
+        self.assertEqual(doc.line_ids.product_id, self.product)
+        self.assertTrue(self.ready(doc, pallet_id=pallet.id).action_verify())
+
+    def test_completed_lifecycle_allows_pallet_identifier_reuse(self):
+        doc = self.document()
+        pallet = self.pallet(doc)
+        self.assertTrue(self.ready(doc, pallet_id=pallet.id).action_verify())
+        self.add_stock(quantity=8)
+        doc.picking_id.sudo()._action_done()
+        self.assertFalse(pallet.active_claim)
+        new_pallet = self.pallet(self.document())
+        self.assertEqual(new_pallet.identifier, pallet.identifier)
+        self.assertTrue(new_pallet.active_claim)
+
+    def test_source_package_scope(self):
+        picking = self.prepared()
+        package = self.env['stock.package'].create({'name': 'SOURCE-PHYSICAL'})
+        picking.move_line_ids.package_id = package
+        doc = self.document(picking)
+        pallet = self.pallet(doc, package_id=package.id, package_role='source')
+        self.assertTrue(self.ready(doc, pallet_id=pallet.id).action_verify())
+
+    def test_mixed_product_pallet_preserves_separate_reconciliation(self):
+        picking = self.prepared()
+        product = self.env['product.product'].create({'name': 'Other Ceramic', 'tracking': 'lot', 'is_storable': True})
+        self.make_profile(product_id=product.id)
+        lot = self.make_lot(product_id=product.id, name='OTHER-TILE')
+        self.make_metadata(lot_id=lot.id)
+        order = picking.move_ids.sale_line_id.order_id
+        line = self.env['sale.order.line'].create({'order_id': order.id, 'product_id': product.id, 'product_uom_qty': 8})
+        move = line.move_ids.filtered(lambda m: m.location_dest_id.usage == 'customer')[:1]
+        self.assertEqual(move.picking_id, picking)
+        self.env['stock.move.line'].create({'picking_id': picking.id, 'move_id': move.id, 'product_id': product.id,
+            'lot_id': lot.id, 'quantity': 8, 'uom_id': product.uom_id.id, 'picked': True,
+            'location_id': picking.location_id.id, 'location_dest_id': picking.location_dest_id.id})
+        doc = self.document(picking)
+        pallet = self.pallet(doc)
+        for plan in doc.line_ids:
+            self.observe(doc, line_id=plan.id, product_id=plan.product_id.id, lot_id=plan.lot_id.id,
+                         boxes=plan.boxes, shade=plan.shade, calibre=plan.calibre, batch=plan.batch, pallet_id=pallet.id)
+        doc.action_submit()
+        for obs in doc.observation_ids:
+            self.recount(obs)
+        doc.checklist_ids.with_user(self.inspector).write({'result': 'pass'})
+        self.assertTrue(doc.with_user(self.inspector).action_verify(), doc.results)
+        self.assertEqual(pallet.product_count, 2)
+        self.assertTrue(any(r['code'] == 'UNSUPPORTED_CONFIGURATION' and r['severity'] == 'warning' for r in doc.results))

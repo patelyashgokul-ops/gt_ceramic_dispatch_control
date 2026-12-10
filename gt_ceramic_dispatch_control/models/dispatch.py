@@ -254,10 +254,11 @@ class Dispatch(models.Model):
         return {'evidence': attachments.sorted('id').read(['name', 'checksum', 'file_size', 'mimetype', 'company_id'], load=None),
             'observations': self.observation_ids.sorted('id').read([
             'product_id', 'lot_id', 'raw_product', 'raw_lot', 'shade', 'calibre', 'batch', 'pallet_id',
-            'line_id', 'boxes', 'loose', 'quantity', 'area_sqm', 'recorded_by', 'recorded_at',
+            'line_id', 'boxes', 'loose', 'quantity', 'total_pieces', 'area_sqm', 'area_sqft', 'packaging_snapshot', 'notes', 'recorded_by', 'recorded_at',
             'inspector_boxes', 'inspector_loose', 'inspector_shade', 'inspector_calibre', 'inspector_batch',
             'reviewed_by', 'reviewed_at', 'inspection_notes', 'evidence_id', 'inspector_product_id', 'inspector_lot_id'], load=None),
-            'pallets': self.pallet_ids.sorted('id').read(['identifier', 'package_id', 'package_role', 'barcode', 'sequence', 'notes'], load=None),
+            'pallets': [dict(p.read(['identifier', 'package_id', 'package_role', 'barcode', 'sequence', 'notes'], load=None)[0],
+                             package_name=p.package_id.name or False) for p in self.pallet_ids.sorted('id')],
             'checklist': self.checklist_ids.sorted('id').read(['code', 'name', 'result', 'reason', 'checked_by', 'checked_at', 'evidence_id'], load=None),
             'require_pallets': self.require_pallets}
 
