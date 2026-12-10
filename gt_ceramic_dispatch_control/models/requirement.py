@@ -1,6 +1,4 @@
 # Copyright 2026 Golok Technology. License OPL-1.
-import json
-
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, ValidationError
 
@@ -64,8 +62,9 @@ class CeramicRequirement(models.Model):
             rec.display_reference = '%s / %s / R%s' % (rec.sale_id.name, rec.sale_line_id.id, rec.revision)
 
     def _compute_baseline(self):
+        baselines = self._baselines()
         for rec in self:
-            rec.baseline = rec._baseline()
+            rec.baseline = baselines[rec.id]
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -87,14 +86,39 @@ class CeramicRequirement(models.Model):
     def _baseline(self):
         """No completion hook: Phase 4 will enforce this at dispatch, under locking."""
         self.ensure_one()
+        return self._baselines()[self.id]
+
+    def _baselines(self, lines=None):
+        """Batch across requirement revisions; query only relevant completed sales lines."""
         self.check_access('read')
-        lines = self._outbound_lines()
+        if lines is None:
+            lines = self.env['stock.move.line'].search([
+                ('move_id.sale_line_id', 'in', self.sale_line_id.ids), ('company_id', 'in', self.company_id.ids),
+                ('state', '=', 'done'), ('location_dest_id.usage', '=', 'customer'),
+                ('location_id.usage', '!=', 'customer'), ('move_id.origin_returned_move_id', '=', False), ('quantity', '>', 0)])
+        metadata = self.env['gt.ceramic.lot.profile'].with_context(active_test=False).search([
+            ('lot_id', 'in', lines.lot_id.ids), ('company_id', 'in', self.company_id.ids)])
+        by_lot = {(m.company_id.id, m.lot_id.id): m for m in metadata}
+        by_line = {}
+        for line in lines:
+            key = line.move_id.sale_line_id.id
+            by_line.setdefault(key, self.env['stock.move.line'])
+            by_line[key] |= line
+        return {req.id: req._resolve_baseline(by_line.get(req.sale_line_id.id, self.env['stock.move.line']), by_lot) for req in self}
+
+    def _resolve_baseline(self, lines, by_lot):
         if not lines:
             return {'established': False, 'conflict': False, 'provisional': True, 'lot_ids': []}
-        metadata = self.env['gt.ceramic.lot.profile'].with_context(active_test=False).search([
-            ('lot_id', 'in', lines.lot_id.ids), ('company_id', '=', self.company_id.id)])
-        by_lot = {m.lot_id.id: m for m in metadata}
-        conflict = any(not line.lot_id or line.lot_id.id not in by_lot or not by_lot[line.lot_id.id].metadata_complete for line in lines)
+        metadata = self.env['gt.ceramic.lot.profile']
+        conflict = False
+        for line in lines:
+            meta = by_lot.get((self.company_id.id, line.lot_id.id))
+            if not line.move_id.ceramic_requirement_id:
+                conflict = True
+            if not meta or not meta.metadata_complete:
+                conflict = True
+            else:
+                metadata |= meta
         shades = set(metadata.shade_id.ids)
         calibres = set(metadata.calibre_id.ids)
         lots = lines.lot_id.ids

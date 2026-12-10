@@ -57,6 +57,8 @@ class SaleLine(models.Model):
             if line.display_type:
                 continue
             if not line.ceramic_controlled:
+                if line.ceramic_requirement_id:
+                    raise ValidationError(_('The confirmed ceramic profile is missing for this sales company and product.'))
                 if any(line[key] for key in ('ceramic_shade_id', 'ceramic_calibre_id', 'ceramic_lot_id', 'ceramic_previous_line_id')):
                     raise ValidationError(_('Ceramic requirements require a company-specific ceramic profile.'))
                 continue
@@ -95,16 +97,20 @@ class SaleLine(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        defaults = self.default_get(['product_id', 'order_id', 'product_uom_qty'])
+        saved = self.env['ir.default']._get_model_defaults(self._name)
         for vals in vals_list:
             if INTERNAL.intersection(vals) or any('default_' + key in self.env.context for key in INTERNAL):
                 raise AccessError(_('Ceramic applicability and revision references are server controlled.'))
-            if 'product_uom_qty' in vals and vals.get('product_id'):
+            product_id = vals.get('product_id', defaults.get('product_id'))
+            if product_id:
                 # Validate raw values before Float conversion can hide fractions.
-                company = vals.get('company_id') or self.env['sale.order'].browse(vals.get('order_id')).company_id.id
-                configured = self.env['gt.ceramic.profile'].with_context(active_test=False).search_count([
-                    ('company_id', '=', company), ('product_id', '=', vals['product_id'])], limit=1)
+                company = vals.get('company_id') or self.env['sale.order'].browse(vals.get('order_id', defaults.get('order_id'))).company_id.id
+                configured = self.env['gt.ceramic.profile'].sudo().with_context(active_test=False).search_count([
+                    ('company_id', '=', company), ('product_id', '=', product_id)], limit=1)
                 if configured:
-                    number(self.env, vals['product_uom_qty'], _('Ceramic quantity'), integer=True)
+                    raw = vals.get('product_uom_qty', self.env.context.get('default_product_uom_qty', saved.get('product_uom_qty', defaults.get('product_uom_qty', 1))))
+                    number(self.env, raw, _('Ceramic quantity'), integer=True)
         lines = super().create(vals_list)
         for line in lines.filtered('ceramic_controlled'):
             line._authorize_requirements()
@@ -120,8 +126,13 @@ class SaleLine(models.Model):
                 raise ValidationError(_('Use Update Ceramic Requirement for confirmed requirements.'))
         if {'product_id', 'order_id'}.intersection(vals) and any(line.ceramic_requirement_id for line in self):
             raise ValidationError(_('A confirmed ceramic requirement cannot be reassigned.'))
-        if 'product_uom_qty' in vals and any(self.mapped('ceramic_controlled')):
-            number(self.env, vals['product_uom_qty'], _('Ceramic quantity'), integer=True)
+        if 'product_uom_qty' in vals:
+            configured = any(self.mapped('ceramic_controlled'))
+            if vals.get('product_id'):
+                configured |= bool(self.env['gt.ceramic.profile'].sudo().with_context(active_test=False).search_count([
+                    ('product_id', '=', vals['product_id']), ('company_id', 'in', self.company_id.ids)], limit=1))
+            if configured:
+                number(self.env, vals['product_uom_qty'], _('Ceramic quantity'), integer=True)
         result = super().write(vals)
         if set(VALUES).union({'product_id', 'company_id', 'product_uom_qty', 'product_uom_id'}).intersection(vals):
             self._validate_requirement(new_references=set(vals).intersection(VALUES))
@@ -198,6 +209,16 @@ class SaleLine(models.Model):
 
 class SaleOrder(models.Model):
     _inherit = 'sale.order'
+
+    def write(self, vals):
+        if {'company_id', 'partner_id'}.intersection(vals):
+            for order in self:
+                if order.order_line.ceramic_requirement_id:
+                    if vals.get('company_id', order.company_id.id) != order.company_id.id:
+                        raise ValidationError(_('The company of a confirmed ceramic requirement cannot be changed.'))
+                    if 'partner_id' in vals and self.env['res.partner'].browse(vals['partner_id']).commercial_partner_id != order.partner_id.commercial_partner_id:
+                        raise ValidationError(_('Preserve the commercial customer of confirmed ceramic requirements.'))
+        return super().write(vals)
 
     def _action_confirm(self):
         for line in self.order_line.filtered(lambda l: not l.display_type):

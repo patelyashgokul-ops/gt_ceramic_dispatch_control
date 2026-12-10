@@ -25,18 +25,31 @@ class StockMove(models.Model):
                                         and move.location_id.usage != 'customer' and not move.origin_returned_move_id)
 
     def _compute_ceramic_summary(self):
+        requirements = self.ceramic_requirement_id
+        requirements.check_access('read')
+        lines = self.env['stock.move.line'].search([
+            ('move_id.sale_line_id', 'in', requirements.sale_line_id.ids), ('company_id', 'in', requirements.company_id.ids),
+            ('state', '=', 'done'), ('location_dest_id.usage', '=', 'customer'),
+            ('location_id.usage', '!=', 'customer'), ('move_id.origin_returned_move_id', '=', False), ('quantity', '>', 0)]) if requirements else self.env['stock.move.line']
+        returns = self.env['stock.move.line'].search([
+            ('move_id.origin_returned_move_id', 'in', lines.move_id.ids), ('state', '=', 'done'),
+            ('location_id.usage', '=', 'customer'), ('company_id', 'in', requirements.company_id.ids)]) if lines else self.env['stock.move.line']
+        baselines = requirements._baselines(lines)
+        gross_by_line, returned_by_line = {}, {}
+        for history in lines:
+            key = history.move_id.sale_line_id.id
+            gross_by_line[key] = gross_by_line.get(key, 0) + history.quantity_product_uom
+        for history in returns:
+            key = history.move_id.origin_returned_move_id.sale_line_id.id
+            returned_by_line[key] = returned_by_line.get(key, 0) + history.quantity_product_uom
         for move in self:
             req = move.ceramic_requirement_id
             if not req:
                 move.ceramic_summary = False
                 continue
-            lines = req._outbound_lines()
-            returns = self.env['stock.move.line'].search([
-                ('move_id.origin_returned_move_id', 'in', lines.move_id.ids), ('state', '=', 'done'),
-                ('location_id.usage', '=', 'customer'), ('company_id', '=', move.company_id.id)])
             unit = move.product_id.uom_id
-            gross = sum(l.uom_id._compute_quantity(l.quantity, unit, round=False) for l in lines)
-            returned = sum(l.uom_id._compute_quantity(l.quantity, unit, round=False) for l in returns)
+            gross = gross_by_line.get(req.sale_line_id.id, 0)
+            returned = returned_by_line.get(req.sale_line_id.id, 0)
             demand = move.uom_id._compute_quantity(move.product_uom_qty, unit, round=False)
             ordered = req.sale_line_id.product_uom_id._compute_quantity(req.sale_line_id.product_uom_qty, unit, round=False)
             summary = {'sale_order': req.sale_id.name, 'customer': req.partner_id.display_name,
@@ -45,7 +58,7 @@ class StockMove(models.Model):
                        'calibre': req.ceramic_calibre_id.display_name or False, 'lot': req.ceramic_lot_id.name or False,
                        'ordered': ordered, 'delivery_demand': demand, 'gross_delivered': gross,
                        'returned': returned, 'net_delivered': gross - returned,
-                       'remaining': max(0, ordered - (gross - returned)), 'baseline': req._baseline()}
+                       'remaining': max(0, ordered - (gross - returned)), 'baseline': baselines[req.id]}
             try:
                 summary['demand_packaging'] = req.packaging(demand)
             except ValidationError as exc:

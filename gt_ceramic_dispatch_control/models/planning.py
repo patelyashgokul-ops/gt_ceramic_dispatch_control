@@ -184,7 +184,7 @@ class Planning(models.TransientModel):
                     'gross_delivered': qty, 'linked_completed_returns': returned, 'net_delivered': qty - returned,
                     'production_batch': meta.production_batch if meta else False,
                     'metadata_reliability': 'CURRENT_METADATA_ONLY' if meta else 'UNKNOWN_METADATA',
-                    'packaging_reliability': 'CONFIRMED_REQUIREMENT_SNAPSHOT' if req else 'CURRENT_CONFIGURATION_ESTIMATE',
+                    'packaging_reliability': 'CONFIRMED_REQUIREMENT_SNAPSHOT' if req else ('CURRENT_CONFIGURATION_ESTIMATE' if line.ceramic_profile_id else 'UNKNOWN_PACKAGING'),
                     'limitation': 'No verified dispatch metadata snapshot exists in Phase 2.'}
             try:
                 info['packaging'] = req.packaging(qty) if req else line.ceramic_profile_id.normalize_quantity(qty)
