@@ -555,6 +555,7 @@ class TestPhase2(CeramicCase):
         wizard = self.env['gt.ceramic.planning'].with_user(self.operator).with_context(**action['context']).create({})
         wizard.action_refresh()
         for user in (self.operator, self.auditor, self.inspector, self.dispatch_manager, self.manager):
+            user.write({'group_ids': [Command.link(self.env.ref('stock.group_stock_user').id)]})
             view = self.env['stock.picking'].with_user(user).get_view(self.env.ref('stock.view_picking_form').id, 'form')
             self.assertIn('Ceramic Requirements', view['arch'])
 
@@ -569,7 +570,13 @@ class TestPhase2(CeramicCase):
 
     def test_two_step_route_propagation(self):
         self.warehouse.delivery_steps = 'pick_ship'
+        self.add_stock(quantity=8)
         line = self.confirmed()
+        first = line.move_ids
+        self.assertFalse(first.ceramic_outbound)
+        first._action_assign()
+        first.picked = True
+        first.picking_id._action_done()
         self.assertGreaterEqual(len(line.move_ids), 2)
         self.assertEqual(line.move_ids.ceramic_requirement_id, line.ceramic_requirement_id)
         self.assertTrue(line.move_ids.filtered(lambda m: not m.ceramic_outbound))
