@@ -587,20 +587,43 @@ class TestPhase3(CeramicCase):
         self.assertFalse(any(f.type == 'monetary' for f in self.env['gt.ceramic.dispatch']._fields.values()))
 
     def test_large_dispatch(self):
-        picking = self.prepared(qty=400, ordered=400)
-        first = picking.move_line_ids
-        for index in range(24):
-            first.copy({'quantity': 4, 'picked': True})
+        import logging
+        picking = self.prepared(qty=4, ordered=120)
+        moves = [picking.move_ids]
+        product_lots = [(self.product, [self.lot])]
+        for index in range(2):
+            product = self.env['product.product'].create({'name': 'Large Ceramic %s' % index, 'tracking': 'lot', 'is_storable': True})
+            self.make_profile(product_id=product.id)
+            lot = self.make_lot(product_id=product.id, name='LARGE-%s-0' % index)
+            self.make_metadata(lot_id=lot.id)
+            line = self.env['sale.order.line'].create({'order_id': picking.move_ids.sale_line_id.order_id.id,
+                'product_id': product.id, 'product_uom_qty': 120})
+            moves.append(line.move_ids.filtered(lambda m: m.picking_id == picking))
+            product_lots.append((product, [lot]))
+        for index, (product, lots) in enumerate(product_lots):
+            for j in range(2):
+                lot = self.make_lot(product_id=product.id, name='LARGE-%s-%s' % (index, j + 1))
+                self.make_metadata(lot_id=lot.id)
+                lots.append(lot)
+            move = moves[index]
+            move._do_unreserve()
+            self.env['stock.move.line'].create([{'picking_id': picking.id, 'move_id': move.id,
+                'product_id': product.id, 'lot_id': lot.id, 'uom_id': product.uom_id.id, 'quantity': 4,
+                'picked': True, 'location_id': picking.location_id.id, 'location_dest_id': picking.location_dest_id.id}
+                for lot in lots for _ in range(10)])
         started = time.perf_counter()
         doc = self.document(picking)
-        for index in range(4):
-            self.observe(doc, boxes=31, pallet_id=self.pallet(doc, 'LARGE-%s' % index).id)
-        self.assertEqual(doc.line_ids.quantity, 496)
-        self.assertEqual(doc.totals['pieces'], 496)
+        for index, line in enumerate(doc.line_ids.sorted('id')):
+            self.observe(doc, line_id=line.id, product_id=line.product_id.id, lot_id=line.lot_id.id,
+                boxes=line.boxes, shade=line.shade, calibre=line.calibre, batch=line.batch,
+                pallet_id=self.pallet(doc, 'LARGE-%s' % index).id)
+        self.assertEqual(len(picking.move_line_ids), 90)
+        self.assertEqual(len(doc.line_ids), 9)
+        self.assertEqual(len(doc.line_ids.product_id), 3)
+        self.assertEqual(doc.totals['pieces'], 360)
+        self.assertEqual(doc.actual_pallet_count, 9)
         self.assertNotIn('QUANTITY_SHORTAGE', self.codes(doc))
-        self.env['ir.logging'].sudo().create({'name': 'GT091 Phase3 performance', 'type': 'server', 'level': 'INFO',
-            'dbname': self.env.cr.dbname, 'message': '25 execution rows / 4 pallets elapsed %.6fs' % (time.perf_counter() - started),
-            'path': __file__, 'func': 'test_large_dispatch', 'line': '1'})
+        logging.getLogger(__name__).info('P3_PERFORMANCE execution_rows=90 products=3 lots=9 pallets=9 elapsed_seconds=%.6f', time.perf_counter() - started)
 
     def test_context_defaults_cannot_forge_evidence(self):
         picking = self.prepared()
@@ -751,3 +774,48 @@ class TestPhase3(CeramicCase):
         self.assertTrue(doc.with_user(self.inspector).action_verify(), doc.results)
         self.assertEqual(pallet.product_count, 2)
         self.assertTrue(any(r['code'] == 'UNSUPPORTED_CONFIGURATION' and r['severity'] == 'warning' for r in doc.results))
+
+    def test_real_two_company_verification_isolation(self):
+        company = self.other_company
+        warehouse = self.env['stock.warehouse'].search([('company_id', '=', company.id)], limit=1)
+        if not warehouse:
+            warehouse = self.env['stock.warehouse'].create({'name': 'Company B Warehouse', 'code': 'P3B', 'company_id': company.id})
+        self.env['gt.ceramic.profile'].create({'company_id': company.id, 'product_id': self.product.id,
+            'length_mm': 600, 'width_mm': 600, 'pieces_per_box': 4, 'boxes_per_pallet': 40})
+        shade = self.env['gt.ceramic.shade'].create({'company_id': company.id, 'code': '001-A', 'name': 'B Shade'})
+        calibre = self.env['gt.ceramic.calibre'].create({'company_id': company.id, 'code': '002-C', 'name': 'B Calibre'})
+        lot = self.make_lot(company_id=company.id, name='GT091-LOT')
+        self.env['gt.ceramic.lot.profile'].create({'company_id': company.id, 'lot_id': lot.id,
+            'shade_id': shade.id, 'calibre_id': calibre.id, 'production_batch': 'BATCH-001'})
+        operator = self.make_user('p3_company_b_operator', 'warehouse_operator')
+        inspector = self.make_user('p3_company_b_inspector', 'dispatch_inspector')
+        for user in (operator, inspector):
+            user.write({'company_id': company.id, 'company_ids': [Command.set(company.ids)],
+                'group_ids': [Command.link(self.env.ref('stock.group_stock_user').id)]})
+        order = self.env['sale.order'].with_company(company).create({'partner_id': self.partner.id, 'company_id': company.id, 'warehouse_id': warehouse.id})
+        line = self.env['sale.order.line'].with_company(company).create({'order_id': order.id, 'product_id': self.product.id, 'product_uom_qty': 8})
+        order.action_confirm()
+        picking = order.picking_ids
+        move = picking.move_ids
+        self.env['stock.move.line'].with_company(company).create({'picking_id': picking.id, 'move_id': move.id,
+            'product_id': self.product.id, 'lot_id': lot.id, 'quantity': 8, 'picked': True,
+            'uom_id': self.product.uom_id.id, 'location_id': move.location_id.id, 'location_dest_id': move.location_dest_id.id})
+        doc_a = self.document()
+        self.pallet(doc_a, 'RETURNABLE-001')
+        action = picking.with_user(operator).with_context(allowed_company_ids=company.ids).action_ceramic_prepare()
+        doc_b = self.env['gt.ceramic.dispatch'].browse(action['res_id']).with_user(operator).with_context(allowed_company_ids=company.ids)
+        doc_b.inspector_id = inspector
+        doc_b.action_start()
+        pallet = self.env['gt.ceramic.dispatch.pallet'].with_user(operator).with_context(allowed_company_ids=company.ids).create({'dispatch_id': doc_b.id, 'identifier': 'RETURNABLE-001'})
+        plan = doc_b.line_ids
+        obs = self.env['gt.ceramic.dispatch.observation'].with_user(operator).with_context(allowed_company_ids=company.ids).create({'dispatch_id': doc_b.id, 'line_id': plan.id, 'product_id': self.product.id,
+            'lot_id': lot.id, 'boxes': 2, 'shade': '001-A', 'calibre': '002-C', 'batch': 'BATCH-001', 'pallet_id': pallet.id})
+        doc_b.action_submit()
+        obs.with_user(inspector).write({'confirm_recount': True, 'inspector_boxes': 2, 'inspector_loose': 0,
+            'inspector_product_id': self.product.id, 'inspector_lot_id': lot.id, 'inspector_shade': '001-A',
+            'inspector_calibre': '002-C', 'inspector_batch': 'BATCH-001'})
+        doc_b.checklist_ids.with_user(inspector).write({'result': 'pass'})
+        self.assertTrue(doc_b.with_user(inspector).action_verify())
+        self.reject(lambda: doc_b.with_user(self.operator).with_context(allowed_company_ids=self.company.ids).read(['name']))
+        self.reject(lambda: doc_a.with_user(operator).with_context(allowed_company_ids=company.ids).read(['name']))
+        self.reject(lambda: doc_b.snapshot_ids.with_user(self.auditor).with_context(allowed_company_ids=self.company.ids).read(['payload']))
