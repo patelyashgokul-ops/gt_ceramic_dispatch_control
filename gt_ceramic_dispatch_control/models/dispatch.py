@@ -1,6 +1,7 @@
 # Copyright 2026 Golok Technology. License OPL-1.
 import hashlib
 import json
+from collections import defaultdict
 
 from odoo import _, api, fields, models, Command
 from odoo.exceptions import AccessError, ValidationError
@@ -122,8 +123,10 @@ class Dispatch(models.Model):
         if set(vals) - allowed:
             raise AccessError(_('Protected dispatch values can only change through controlled actions.'))
         for rec in self:
-            if set(vals) <= {'reason'}:
+            if set(vals) <= {'inspector_id', 'reason'} and self.env.user.has_group('gt_ceramic_dispatch_control.group_dispatch_manager'):
                 rec._authorize('dispatch_manager')
+                if 'inspector_id' in vals and rec.state not in ('draft', 'preparing'):
+                    raise AccessError(_('Create a correction revision to reassign submitted inspection.'))
             elif rec.state in ('draft', 'preparing') and rec.is_current:
                 rec._authorize('warehouse_operator')
             elif set(vals) <= {'checklist_ids'} and rec.state == 'awaiting_inspection':
@@ -184,6 +187,7 @@ class Dispatch(models.Model):
         if any(r.get('severity', 'error') == 'error' for r in results):
             self._transition('discrepancy_found', 'Independent inspection found unresolved discrepancies')
             return False
+        self._transition('awaiting_inspection', 'Independent reconciliation passed; physical verification completion pending')
         return True
 
     def action_verify(self):
@@ -207,10 +211,14 @@ class Dispatch(models.Model):
         self._authorize('dispatch_manager')
         if not self.is_current or self.state not in ('stale', 'discrepancy_found', 'verified') or not (self.reason or '').strip():
             raise ValidationError(_('Supply a correction reason on a current stale, discrepant or verified revision.'))
-        self._set({'is_current': False})
-        self._transition('superseded', self.reason)
-        new = self.picking_id._ceramic_prepare(previous=self)
+        with self.env.cr.savepoint():
+            self._set({'is_current': False})
+            self._transition('superseded', self.reason)
+            new = self.picking_id._ceramic_prepare(previous=self)
         return {'type': 'ir.actions.act_window', 'res_model': self._name, 'view_mode': 'form', 'res_id': new.id}
+
+    def action_reopen(self):
+        return self.action_replace()
 
     def action_cancel(self):
         self._lock()
@@ -269,13 +277,17 @@ class Dispatch(models.Model):
     def _compute_totals(self):
         for rec in self:
             obs = rec.observation_ids
+            estimates = defaultdict(int)
+            for line in rec.line_ids:
+                data = json.loads(line.packaging_snapshot)
+                estimates[(line.product_id.id, data['boxes_per_pallet'])] += line.boxes
             rec.actual_pallet_count = len(rec.pallet_ids)
             rec.totals = {'boxes': sum(obs.mapped('boxes')), 'loose': sum(obs.mapped('loose')),
                           'pieces': sum(obs.mapped('total_pieces')), 'area_sqm': sum(obs.mapped('area_sqm')),
                           'area_sqft': sum(obs.mapped('area_sqft')), 'actual_pallets': len(rec.pallet_ids),
                           'palletized_boxes': sum(obs.filtered('pallet_id').mapped('boxes')),
                           'unpalletized_boxes': sum(obs.filtered(lambda o: not o.pallet_id).mapped('boxes')),
-                          'estimated_pallets': sum(rec.line_ids.mapped('estimated_pallets'))}
+                          'estimated_pallets': sum((boxes + capacity - 1) // capacity for (_, capacity), boxes in estimates.items())}
 
     def lookup_identifier(self, kind, value):
         self.ensure_one()

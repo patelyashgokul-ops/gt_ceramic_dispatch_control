@@ -246,6 +246,16 @@ class Pallet(models.Model):
     active_claim = fields.Boolean(readonly=True, default=True, index=True)
     observation_ids = fields.One2many('gt.ceramic.dispatch.observation', 'pallet_id')
     contents = fields.Json(compute='_compute_contents')
+    expected_boxes = fields.Integer(compute='_compute_contents')
+    observed_boxes = fields.Integer(compute='_compute_contents')
+    observed_loose = fields.Integer(compute='_compute_contents')
+    observed_pieces = fields.Integer(compute='_compute_contents')
+    observed_area_sqm = fields.Float(compute='_compute_contents')
+    content_line_count = fields.Integer(compute='_compute_contents')
+    product_count = fields.Integer(compute='_compute_contents')
+    lot_count = fields.Integer(compute='_compute_contents')
+    shade_count = fields.Integer(compute='_compute_contents')
+    calibre_count = fields.Integer(compute='_compute_contents')
     inspection_status = fields.Selection([('pending', 'Pending'), ('reviewed', 'Reviewed')], compute='_compute_contents')
     _identifier_unique = models.Constraint('UNIQUE(dispatch_id, identifier)', 'Duplicate physical pallet identifier in this revision.')
     _package_unique = models.Constraint('UNIQUE(dispatch_id, package_id)', 'Duplicate standard package in this revision.')
@@ -326,6 +336,20 @@ class Pallet(models.Model):
                 'line_count': len(obs), 'products': len(obs.product_id), 'lots': len(obs.lot_id),
                 'shades': len(set(obs.mapped('shade'))), 'calibres': len(set(obs.mapped('calibre')))}
             rec.inspection_status = 'reviewed' if obs and len(obs.filtered('reviewed_by')) == len(obs) else 'pending'
+            for field, key in [('observed_boxes', 'boxes'), ('observed_loose', 'loose'), ('observed_pieces', 'pieces'),
+                               ('observed_area_sqm', 'area_sqm'), ('content_line_count', 'line_count'),
+                               ('product_count', 'products'), ('lot_count', 'lots'), ('shade_count', 'shades'), ('calibre_count', 'calibres')]:
+                rec[field] = rec.contents[key]
+            rec.expected_boxes = 0
+            if rec.package_id:
+                key = 'package_id' if rec.package_role == 'source' else 'result_package_id'
+                operations = rec.dispatch_id.line_ids.move_line_ids.filtered(lambda ml: ml[key] == rec.package_id)
+                # Expected package boxes use confirmed per-requirement mapping.
+                for line in rec.dispatch_id.line_ids:
+                    selected = operations & line.move_line_ids
+                    qty = sum(ml.uom_id._compute_quantity(ml.quantity, ml.product_id.uom_id, round=False) for ml in selected)
+                    if qty:
+                        rec.expected_boxes += line.requirement_id.packaging(qty)['full_boxes']
 
 
 class Checklist(models.Model):
