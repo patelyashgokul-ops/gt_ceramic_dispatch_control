@@ -22,7 +22,9 @@ class SaleLine(models.Model):
 
     @api.depends('product_id', 'company_id')
     def _compute_ceramic_profile(self):
-        profiles = self.env['gt.ceramic.profile'].with_context(active_test=False).search([
+        # Scoped configuration lookup determines applicability even for ordinary sales users.
+        # No quantities/customer data are elevated; normal access applies to displayed profiles.
+        profiles = self.env['gt.ceramic.profile'].sudo().with_context(active_test=False).search([
             ('product_id', 'in', self.product_id.ids), ('company_id', 'in', self.company_id.ids)])
         mapping = {(p.product_id.id, p.company_id.id): p for p in profiles}
         for line in self:
@@ -104,6 +106,8 @@ class SaleLine(models.Model):
                 if configured:
                     number(self.env, vals['product_uom_qty'], _('Ceramic quantity'), integer=True)
         lines = super().create(vals_list)
+        for line in lines.filtered('ceramic_controlled'):
+            line._authorize_requirements()
         lines._validate_requirement(new_references=VALUES)
         return lines
 

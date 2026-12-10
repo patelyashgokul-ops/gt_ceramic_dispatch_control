@@ -78,7 +78,8 @@ class StockMove(models.Model):
     def action_ceramic_availability(self):
         self.ensure_one()
         self.check_access('read')
-        return self.ceramic_requirement_id.sale_line_id._planning_action('availability', requirement=self.ceramic_requirement_id) | {
+        return {'type': 'ir.actions.act_window', 'name': _('Matching Ceramic Lots'),
+            'res_model': 'gt.ceramic.planning', 'view_mode': 'form', 'target': 'new',
             'context': {'default_sale_line_id': self.ceramic_requirement_id.sale_line_id.id,
                         'default_requirement_id': self.ceramic_requirement_id.id,
                         'default_move_id': self.id, 'default_mode': 'availability'}}

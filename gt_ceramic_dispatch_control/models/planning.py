@@ -25,6 +25,8 @@ class Planning(models.TransientModel):
     selected_row_id = fields.Many2one('gt.ceramic.planning.row', domain="[('wizard_id', '=', id)]", string='Explicit Previous Delivery Selection')
     copy_mode = fields.Selection([('shade_calibre', 'Copy Shade and Calibre'), ('specific_lot', 'Copy Exact Lot')], default='shade_calibre')
     acknowledge_legacy = fields.Boolean('I acknowledge that shade/calibre are current lot metadata, not verified historical snapshots')
+    eligible_only = fields.Boolean('Show Eligible Results Only')
+    reason_filter = fields.Char('Reason Code Filter')
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -61,6 +63,9 @@ class Planning(models.TransientModel):
 
     def _availability(self):
         line = self._authorize_source()
+        line._validate_requirement()
+        if not line.ceramic_controlled:
+            raise ValidationError(_('No ceramic configuration exists for this company and product.'))
         req = self._effective_requirement()
         warehouse = self.warehouse_id or (self.move_id.picking_type_id.warehouse_id if self.move_id else line.order_id.warehouse_id)
         warehouse.ensure_one()
@@ -163,9 +168,9 @@ class Planning(models.TransientModel):
         returns = defaultdict(float)
         for rline in return_lines:
             returns[(rline.move_id.origin_returned_move_id.id, rline.lot_id.id)] += rline.quantity_product_uom
-        totals = defaultdict(float)
-        for hline in lines:
-            totals[(hline.move_id.id, hline.lot_id.id)] += hline.quantity_product_uom
+        totals = {(move.id, lot.id): qty for move, lot, qty in self.env['stock.move.line']._read_group([
+            ('move_id', 'in', lines.move_id.ids), ('state', '=', 'done'), ('quantity', '>', 0)],
+            ['move_id', 'lot_id'], ['quantity_product_uom:sum'])}
         rows = []
         for hline in lines:
             meta = by_lot.get(hline.lot_id.id)
@@ -196,6 +201,8 @@ class Planning(models.TransientModel):
         self.ensure_one()
         self._authorize_source()
         rows = self._availability() if self.mode == 'availability' else self._history()
+        rows = [row for row in rows if (not self.eligible_only or row['eligible']) and
+                (not self.reason_filter or row['reason_code'] == self.reason_filter)]
         self.row_ids.unlink()
         self.env['gt.ceramic.planning.row'].create([dict(row, wizard_id=self.id) for row in rows])
         self.write({'calculated_at': fields.Datetime.now(), 'selected_row_id': False})
@@ -229,6 +236,15 @@ class Planning(models.TransientModel):
 class PlanningRow(models.TransientModel):
     _name = 'gt.ceramic.planning.row'
     _description = 'Time-sensitive Ceramic Planning Result'
+    _rec_name = 'display_reference'
+
+    display_reference = fields.Char(compute='_compute_display_reference')
+
+    def _compute_display_reference(self):
+        for row in self:
+            row.display_reference = '%s / %s / %s / %s' % (row.lot_id.name or _('Unknown Lot'),
+                row.shade_id.display_name or _('Unknown Shade'), row.calibre_id.display_name or _('Unknown Calibre'),
+                row.history_line_id.picking_id.name or row.reason_code)
 
     wizard_id = fields.Many2one('gt.ceramic.planning', required=True, ondelete='cascade')
     lot_id = fields.Many2one('stock.lot')
