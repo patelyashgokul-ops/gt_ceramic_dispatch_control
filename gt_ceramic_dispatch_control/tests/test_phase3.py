@@ -519,7 +519,7 @@ class TestPhase3(CeramicCase):
         doc = self.verified(doc=doc, evidence_id=attachment.id)
         self.reject(lambda: attachment.with_user(self.operator).write({'raw': b'replaced'}))
         self.reject(lambda: attachment.with_user(self.operator).unlink())
-        self.assertEqual(attachment.raw, b'original')
+        self.assertEqual(bytes(attachment.raw), b'original')
 
     def test_p3_t69_identifier(self):
         doc = self.document()
@@ -601,3 +601,84 @@ class TestPhase3(CeramicCase):
         self.env['ir.logging'].sudo().create({'name': 'GT091 Phase3 performance', 'type': 'server', 'level': 'INFO',
             'dbname': self.env.cr.dbname, 'message': '25 execution rows / 4 pallets elapsed %.6fs' % (time.perf_counter() - started),
             'path': __file__, 'func': 'test_large_dispatch', 'line': '1'})
+
+    def test_context_defaults_cannot_forge_evidence(self):
+        picking = self.prepared()
+        action = picking.with_user(self.operator).with_context(default_state='verified', default_verified_by=self.operator.id,
+            default_is_current=False).action_ceramic_prepare()
+        doc = self.env['gt.ceramic.dispatch'].browse(action['res_id']).with_user(self.operator)
+        self.assertEqual(doc.state, 'draft')
+        self.assertTrue(doc.is_current)
+        self.assertFalse(doc.verified_by)
+        line = doc.line_ids
+        obs = self.env['gt.ceramic.dispatch.observation'].with_user(self.operator).with_context(
+            default_reviewed_by=self.inspector.id, default_inspector_boxes=999).create({'dispatch_id': doc.id,
+                'line_id': line.id, 'product_id': line.product_id.id, 'lot_id': line.lot_id.id, 'boxes': 2})
+        self.assertFalse(obs.reviewed_by)
+        self.assertEqual(obs.inspector_boxes, 0)
+        pallet = self.env['gt.ceramic.dispatch.pallet'].with_user(self.operator).with_context(default_active_claim=False).create({'dispatch_id': doc.id, 'identifier': 'DEFAULT-CLAIM'})
+        self.assertTrue(pallet.active_claim)
+        self.assertTrue(all(c.result == 'pending' and not c.checked_by for c in doc.checklist_ids))
+
+    def test_context_attachment_cannot_bypass_finalization(self):
+        doc = self.verified()
+        self.reject(lambda: self.env['ir.attachment'].with_user(self.operator).with_context(
+            default_res_model=doc._name, default_res_id=doc.id).create({'name': 'Late', 'raw': b'late'}))
+
+    def test_submitted_operator_and_inspector_evidence_protected(self):
+        doc = self.document()
+        obs = self.observe(doc)
+        doc.action_submit()
+        self.reject(lambda: obs.with_user(self.operator).write({'boxes': 4}))
+        self.reject(lambda: obs.with_user(self.inspector).write({'boxes': 4}))
+        self.recount(obs)
+        self.reject(lambda: obs.with_user(self.inspector).write({'inspector_boxes': 99}))
+        self.assertEqual((obs.boxes, obs.inspector_boxes), (2, 2))
+
+    def test_package_role_and_missing_contents(self):
+        picking = self.prepared()
+        package = self.env['stock.package'].create({'name': 'DESTINATION-ONLY'})
+        picking.move_line_ids.result_package_id = package
+        doc = self.document(picking)
+        self.reject(lambda: self.pallet(doc, package_id=package.id, package_role='source'))
+        self.pallet(doc, package_id=package.id)
+        self.observe(doc)
+        self.assertIn('PALLET_CONTENT_MISMATCH', self.codes(doc))
+
+    def test_relevant_na_is_rejected(self):
+        doc = self.document(qty=7)
+        self.observe(doc, pallet_id=self.pallet(doc).id)
+        doc.action_submit()
+        for code in ('loose', 'pallets', 'contents'):
+            self.reject(lambda: doc.checklist_ids.filtered(lambda c: c.code == code).with_user(self.inspector).write({'result': 'na', 'reason': 'Irrelevant'}))
+
+    def test_exact_pallet_reconciliation_example(self):
+        product = self.env['product.product'].create({'name': 'Two piece box', 'is_storable': True, 'tracking': 'lot'})
+        self.make_profile(product_id=product.id, pieces_per_box=2, printed_coverage=1.44)
+        lot = self.make_lot(product_id=product.id, name='EXAMPLE')
+        self.make_metadata(lot_id=lot.id)
+        doc = self.document(qty=200, ordered=200, product=product, lot=lot)
+        for name, boxes in [('A', 40), ('B', 35), ('C', 20)]:
+            self.observe(doc, boxes=boxes, pallet_id=self.pallet(doc, name).id)
+        self.observe(doc, boxes=5)
+        totals = doc.totals
+        self.assertEqual((totals['boxes'], totals['pieces'], totals['actual_pallets'], totals['unpalletized_boxes'], totals['estimated_pallets']), (100, 200, 3, 5, 3))
+        self.assertAlmostEqual(totals['area_sqm'], 144)
+        self.assertNotIn('PALLET_CAPACITY_EXCEEDED', self.codes(doc))
+
+    def test_cross_phase_standard_receipt(self):
+        receipt = self.env['stock.picking'].create({'picking_type_id': self.warehouse.in_type_id.id,
+            'location_id': self.env.ref('stock.stock_location_suppliers').id, 'location_dest_id': self.warehouse.lot_stock_id.id,
+            'partner_id': self.partner.id, 'company_id': self.company.id})
+        move = self.env['stock.move'].create({'picking_id': receipt.id, 'product_id': self.product.id,
+            'product_uom_qty': 8, 'uom_id': self.product.uom_id.id, 'location_id': receipt.location_id.id,
+            'location_dest_id': receipt.location_dest_id.id, 'company_id': self.company.id})
+        receipt.action_confirm()
+        self.env['stock.move.line'].create({'picking_id': receipt.id, 'move_id': move.id, 'product_id': self.product.id,
+            'lot_id': self.lot.id, 'quantity': 8, 'picked': True, 'uom_id': self.product.uom_id.id,
+            'location_id': receipt.location_id.id, 'location_dest_id': receipt.location_dest_id.id})
+        receipt._action_done()
+        self.assertEqual(receipt.state, 'done')
+        doc = self.verified()
+        self.assertNotEqual(doc.picking_id.state, 'done')
+        self.assertEqual(doc.snapshot_ids.payload['plan'][0]['quantity'], 8)

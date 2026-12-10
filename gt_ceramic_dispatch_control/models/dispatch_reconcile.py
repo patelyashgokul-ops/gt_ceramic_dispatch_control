@@ -97,7 +97,8 @@ class Reconciliation(models.AbstractModel):
                 if package.parent_package_id or package.child_package_ids or package.package_dest_id or package.child_package_dest_ids:
                     issue('UNSUPPORTED_CONFIGURATION', pallet, explanation='Nested package layout requires manual review.')
                 key = 'package_id' if pallet.package_role == 'source' else 'result_package_id'
-                operations = doc.picking_id.move_line_ids.filtered(lambda ml: ml[key] == package and ml.picked and ml.quantity > 0)
+                operations = doc.picking_id.move_line_ids.filtered(lambda ml: ml[key] == package and ml.picked
+                    and ml.quantity > 0 and ml.move_id in lines.move_id)
                 expected = defaultdict(float)
                 actual = defaultdict(float)
                 for ml in operations:

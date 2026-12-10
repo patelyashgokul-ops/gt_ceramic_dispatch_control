@@ -43,7 +43,9 @@ class Picking(models.Model):
         """
         self.ensure_one()
         self.check_access('read')
-        moves = self.move_ids.sorted('id')
+        profiles = self.env['gt.ceramic.profile'].with_context(active_test=False).search([
+            ('company_id', '=', self.company_id.id), ('product_id', 'in', self.move_ids.product_id.ids)])
+        moves = self.move_ids.filtered(lambda m: m.ceramic_requirement_id or m.product_id in profiles.product_id).sorted('id')
         metadata = self.env['gt.ceramic.lot.profile'].with_context(active_test=False).search([
             ('company_id', '=', self.company_id.id), ('lot_id', 'in', moves.move_line_ids.lot_id.ids)])
         packages = moves.move_line_ids.package_id | moves.move_line_ids.result_package_id
@@ -145,6 +147,25 @@ class Picking(models.Model):
         self.check_access('read')
         return {'type': 'ir.actions.act_window', 'name': _('Dispatch Verification History'),
                 'res_model': 'gt.ceramic.dispatch', 'view_mode': 'list,form', 'domain': [('picking_id', '=', self.id)]}
+
+    def action_cancel(self):
+        docs = self.env['gt.ceramic.dispatch'].sudo().search([('picking_id', 'in', self.ids), ('is_current', '=', True)])
+        if docs:
+            docs._lock()
+        result = super().action_cancel()
+        for doc in docs:
+            if doc.state != 'cancelled':
+                doc._set({'is_current': False})
+                doc._transition('cancelled', 'Standard delivery cancelled')
+        return result
+
+    def _action_done(self):
+        docs = self.env['gt.ceramic.dispatch'].sudo().search([('picking_id', 'in', self.ids), ('is_current', '=', True)])
+        if docs:
+            docs._lock()
+        result = super()._action_done()
+        docs.pallet_ids._refresh_claims()
+        return result
 
     def write(self, vals):
         # No enforcement at stock completion: Phase 4 owns the authoritative gate.
