@@ -664,6 +664,15 @@ class TestPhase2(CeramicCase):
         line = self.sale(product_id=product.id)
         self.auditor.write({'group_ids': [Command.link(self.env.ref('sales_team.group_sale_salesman_all_leads').id)]})
         self.reject(lambda: line.with_user(self.auditor).write({'product_id': self.product.id}), AccessError)
+        self.auditor.write({'company_ids': [Command.link(self.other_company.id)]})
+        context = {'allowed_company_ids': [self.company.id, self.other_company.id]}
+        source = self.env['sale.order'].with_company(self.other_company).create({'partner_id': self.partner.id})
+        ordinary = self.env['sale.order.line'].create({'order_id': source.id, 'product_id': self.product.id, 'product_uom_qty': 8})
+        self.assertFalse(ordinary.ceramic_controlled)
+        self.reject(lambda: ordinary.with_user(self.auditor).with_context(**context).write({'order_id': line.order_id.id}), AccessError)
+        ceramic = self.sale()
+        self.reject(lambda: ceramic.write({'company_id': self.other_company.id}))
+        self.reject(lambda: self.sale(company_id=self.other_company.id))
 
     def test_audit_note_revision_preserves_archived_codes(self):
         line = self.confirmed(ceramic_shade_id=self.shade.id)

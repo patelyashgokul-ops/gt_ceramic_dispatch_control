@@ -63,6 +63,8 @@ class SaleLine(models.Model):
 
     def _validate_requirement(self, *, new_references=()):
         for line in self:
+            if line.company_id != line.order_id.company_id:
+                raise ValidationError(_('The sales line company must match its Sales Order company.'))
             if line.display_type:
                 continue
             if not line.ceramic_controlled:
@@ -136,6 +138,12 @@ class SaleLine(models.Model):
         if vals.get('product_id') and self.env['gt.ceramic.profile'].sudo().with_context(active_test=False).search_count([
                 ('product_id', '=', vals['product_id']), ('company_id', 'in', self.company_id.ids)], limit=1):
             self._authorize_requirements()
+        if vals.get('order_id'):
+            target = self.env['sale.order'].browse(vals['order_id'])
+            target.check_access('write')
+            if self.env['gt.ceramic.profile'].sudo().with_context(active_test=False).search_count([
+                    ('product_id', 'in', self.product_id.ids), ('company_id', '=', target.company_id.id)], limit=1):
+                self._authorize_requirements()
         if set(VALUES).union({'product_uom_qty', 'product_uom_id', 'product_id'}).intersection(vals) and any(self.mapped('ceramic_controlled')):
             self._authorize_requirements()
         if set(VALUES).intersection(vals):
@@ -152,7 +160,7 @@ class SaleLine(models.Model):
             if configured:
                 number(self.env, vals['product_uom_qty'], _('Ceramic quantity'), integer=True)
         result = super().write(vals)
-        if set(VALUES).union({'product_id', 'company_id', 'product_uom_qty', 'product_uom_id'}).intersection(vals):
+        if set(VALUES).union({'product_id', 'order_id', 'company_id', 'product_uom_qty', 'product_uom_id'}).intersection(vals):
             self._validate_requirement(new_references=set(vals).intersection(VALUES))
         return result
 
