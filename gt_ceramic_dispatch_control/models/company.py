@@ -25,9 +25,6 @@ class CeramicCompanySettings(models.TransientModel):
     _description = 'Ceramic Company Settings'
 
     company_id = fields.Many2one('res.company', required=True, default=lambda self: self.env.company)
-    default_loose_pieces = fields.Boolean(related='company_id.ceramic_default_loose_pieces', readonly=True)
-    display_area_unit = fields.Selection(related='company_id.ceramic_display_area_unit', readonly=True)
-    matching_policy = fields.Selection(related='company_id.ceramic_matching_policy', readonly=True)
     new_loose_pieces = fields.Boolean('Default Loose Pieces Allowed')
     new_area_unit = fields.Selection([('m2', 'Square Metres (m²)'), ('ft2', 'Square Feet (ft²)')], required=True, default='m2')
 

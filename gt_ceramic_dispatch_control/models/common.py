@@ -67,7 +67,7 @@ class CeramicConfiguration(models.AbstractModel):
         domain = [('product_id', '=', product.id), ('company_id', '=', company.id)]
         if lot:
             domain += [('lot_id', '=', lot.id)]
-        if self.env['stock.quant'].sudo().search_count(domain + [('quantity', '!=', 0)], limit=1):
+        if self.env['stock.quant'].sudo().search_count(domain + ['|', ('quantity', '!=', 0), ('reserved_quantity', '!=', 0)], limit=1):
             return True
         model = 'stock.move.line' if lot else 'stock.move'
         return bool(self.env[model].sudo().search_count(domain + [('state', '!=', 'cancel')], limit=1))

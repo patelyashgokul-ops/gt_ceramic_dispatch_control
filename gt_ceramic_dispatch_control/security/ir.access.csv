@@ -1,0 +1,10 @@
+id,name,model_id,group_id/id,operation,domain
+access_profile_reader,profile reader,gt.ceramic.profile,group_reader,r,
+access_profile_manager,profile manager,gt.ceramic.profile,group_configuration_manager,crud,
+access_shade_reader,shade reader,gt.ceramic.shade,group_reader,r,
+access_shade_manager,shade manager,gt.ceramic.shade,group_configuration_manager,crud,
+access_calibre_reader,calibre reader,gt.ceramic.calibre,group_reader,r,
+access_calibre_manager,calibre manager,gt.ceramic.calibre,group_configuration_manager,crud,
+access_lot_profile_reader,lot_profile reader,gt.ceramic.lot.profile,group_reader,r,
+access_lot_profile_manager,lot_profile manager,gt.ceramic.lot.profile,group_configuration_manager,crud,
+access_company_settings_manager,company_settings manager,gt.ceramic.company.settings,group_configuration_manager,crud,

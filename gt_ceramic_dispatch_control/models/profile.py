@@ -1,6 +1,5 @@
 # Copyright 2026 Golok Technology. License OPL-1.
 import json
-import math
 
 from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
@@ -71,10 +70,14 @@ class CeramicProfile(models.Model):
                 raise ValidationError(_('The product must be shared or belong to the profile company.'))
             # Odoo 20 has factor/relative_uom_id rather than the old UoM category API.
             # Phase 1 deliberately accepts only the canonical Unit as the base UoM.
-            if rec.uom_id != self.env.ref('uom.product_uom_unit'):
+            if (rec.uom_id != self.env.ref('uom.product_uom_unit') or not rec.uom_id.active
+                    or rec.uom_id.relative_uom_id or rec.uom_id.factor != 1.0):
                 raise ValidationError(_('Phase 1 supports only the standard Units base UoM. Select explicitly whether each unit represents a piece or a complete box.'))
             if rec.stock_mode == 'box' and rec.loose_pieces_allowed:
                 raise ValidationError(_('Box-based stock supports whole boxes only. Disable loose pieces.'))
+            number(rec.effective_area_box, _('Effective coverage per box'), positive=True)
+            number(rec.area_per_pallet, _('Coverage per full pallet'), positive=True)
+            number(rec.area_box_sqft, _('Coverage per box in square feet'), positive=True)
 
     def write(self, vals):
         self._authorize_configuration(self.company_id.ids)
@@ -88,6 +91,8 @@ class CeramicProfile(models.Model):
         return super().write(vals)
 
     def unlink(self):
+        self._authorize_configuration(self.company_id.ids)
+        self.check_access('unlink')
         for rec in self:
             if self.env['gt.ceramic.lot.profile'].with_context(active_test=False).search_count([('company_id', '=', rec.company_id.id), ('product_id', '=', rec.product_id.id)], limit=1) or rec._operational_usage(rec.product_id, rec.company_id):
                 raise ValidationError(_('Used ceramic profiles cannot be deleted. Preserve the configuration for traceability.'))
@@ -124,6 +129,7 @@ class CeramicProfile(models.Model):
         if loose >= self.pieces_per_box:
             raise ValidationError(_('Loose pieces must be fewer than pieces per box. Normalize the quantity first.'))
         area = boxes * self.effective_area_box + loose * self.effective_area_box / self.pieces_per_box
+        number(area * SQFT_PER_SQM, _('Total area'))
         pallets, remainder = divmod(boxes, self.boxes_per_pallet)
         return {'full_boxes': boxes, 'loose_pieces': loose, 'total_pieces': boxes * self.pieces_per_box + loose,
                 'area_sqm': area, 'area_sqft': area * SQFT_PER_SQM, 'full_pallets': pallets,

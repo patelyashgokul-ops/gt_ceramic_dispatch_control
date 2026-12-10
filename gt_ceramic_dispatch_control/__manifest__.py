@@ -9,7 +9,7 @@
     'price': 199,
     'currency': 'USD',
     'depends': ['base', 'mail', 'stock', 'sale_stock'],
-    'data': ['security/security.xml', 'security/ir.model.access.csv', 'views/ceramic_views.xml'],
+    'data': ['security/security.xml', 'security/ir.access.csv', 'views/ceramic_views.xml'],
     'application': True,
     'installable': True,
 }

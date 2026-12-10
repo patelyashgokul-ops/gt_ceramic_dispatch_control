@@ -3,6 +3,17 @@ from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
 
 
+class ProductProduct(models.Model):
+    _inherit = 'product.product'
+
+    def write(self, vals):
+        if 'product_tmpl_id' in vals:
+            for rec in self:
+                if vals['product_tmpl_id'] != rec.product_tmpl_id.id and self.env['gt.ceramic.profile'].sudo().with_context(active_test=False).search_count([('product_id', '=', rec.id)], limit=1):
+                    raise ValidationError(_('A configured ceramic variant cannot be reassigned to another product template.'))
+        return super().write(vals)
+
+
 class ProductTemplate(models.Model):
     _inherit = 'product.template'
 
