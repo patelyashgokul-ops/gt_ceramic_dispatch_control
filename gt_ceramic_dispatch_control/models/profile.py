@@ -40,6 +40,21 @@ class CeramicProfile(models.Model):
     _company_product_unique = models.Constraint('UNIQUE(company_id, product_id)', 'A ceramic profile already exists for this company and product variant.')
     _positive_counts = models.Constraint('CHECK(pieces_per_box > 0 AND boxes_per_pallet > 0)', 'Pieces per box and boxes per pallet must be positive integers.')
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        self._authorize_configuration([vals.get('company_id', self.env.company.id) for vals in vals_list])
+        prepared = []
+        for original in vals_list:
+            vals = dict(original)
+            company = self.env['res.company'].browse(vals.get('company_id', self.env.company.id))
+            vals.setdefault('loose_pieces_allowed', company.ceramic_default_loose_pieces if vals.get('stock_mode', 'piece') == 'piece' else False)
+            prepared.append(vals)
+        return super().create(prepared)
+
+    @api.onchange('company_id', 'stock_mode')
+    def _onchange_packaging_defaults(self):
+        self.loose_pieces_allowed = self.stock_mode == 'piece' and self.company_id.ceramic_default_loose_pieces
+
     @api.depends('length_mm', 'width_mm', 'pieces_per_box', 'printed_coverage', 'boxes_per_pallet')
     def _compute_areas(self):
         for rec in self:

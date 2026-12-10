@@ -40,9 +40,16 @@ class TestPhase1(CeramicCase):
 
     def test_p1_t04_shared_product(self):
         self.manager.write({'company_ids': [Command.link(self.other_company.id)]})
-        p = self.make_profile(company_id=self.other_company.id, pieces_per_box=6)
+        self.other_company.ceramic_default_loose_pieces = True
+        p = self.env['gt.ceramic.profile'].with_user(self.manager).with_context(allowed_company_ids=self.manager.company_ids.ids).create({
+            'company_id': self.other_company.id, 'product_id': self.product.id, 'length_mm': 600,
+            'width_mm': 600, 'pieces_per_box': 6, 'boxes_per_pallet': 40})
         self.assertEqual(p.pieces_per_box, 6)
         self.assertEqual(self.profile.pieces_per_box, 4)
+        self.assertTrue(p.loose_pieces_allowed)
+        p.stock_mode = 'piece'
+        p._onchange_packaging_defaults()
+        self.assertTrue(p.loose_pieces_allowed)
 
     def test_p1_t05_dimensions(self):
         for vals in ({'length_mm': 0}, {'width_mm': -1}, {'thickness_mm': -1}):
