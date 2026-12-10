@@ -142,7 +142,7 @@ class Dispatch(models.Model):
     def _inspector(self):
         self.ensure_one()
         self._authorize('dispatch_inspector')
-        if self.env.uid in (self.operator_id.id, self.submitted_by.id):
+        if self.env.uid in ({self.operator_id.id, self.submitted_by.id} | set(self.observation_ids.recorded_by.ids)):
             raise AccessError(_('Independent inspection cannot be performed by the preparing/submitting operator.'))
         if self.inspector_id != self.env.user:
             raise AccessError(_('Only the assigned inspector can record this inspection.'))
@@ -162,7 +162,7 @@ class Dispatch(models.Model):
         self._authorize('warehouse_operator')
         if self.state != 'preparing' or not self.is_current or not self.observation_ids or not self.inspector_id:
             raise ValidationError(_('Submit a current preparation with observations and an assigned inspector.'))
-        if self.inspector_id.id in (self.env.uid, self.operator_id.id):
+        if self.inspector_id.id in ({self.env.uid, self.operator_id.id} | set(self.observation_ids.recorded_by.ids)):
             raise ValidationError(_('Assign an independent inspector.'))
         if not self.check_freshness():
             return False

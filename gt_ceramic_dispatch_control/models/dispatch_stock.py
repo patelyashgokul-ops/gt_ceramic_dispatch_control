@@ -200,8 +200,11 @@ class Attachment(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         cleaned = []
+        defaults = self.default_get(['res_model', 'res_id', 'company_id', 'public', 'access_token'])
         for vals in vals_list:
             vals = dict(vals)
+            if vals.get('res_model', defaults.get('res_model')) == 'gt.ceramic.dispatch':
+                vals = dict(defaults, **vals)
             if vals.get('res_model') == 'gt.ceramic.dispatch':
                 doc = self.env['gt.ceramic.dispatch'].browse(vals.get('res_id'))
                 doc.ensure_one()

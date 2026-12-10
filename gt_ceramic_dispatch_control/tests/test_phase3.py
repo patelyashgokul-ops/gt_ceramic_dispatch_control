@@ -453,7 +453,8 @@ class TestPhase3(CeramicCase):
         doc.with_user(self.dispatch_manager).reason = 'New inspection'
         new = self.env['gt.ceramic.dispatch'].browse(doc.with_user(self.dispatch_manager).action_replace()['res_id'])
         self.assertEqual(new.state, 'draft')
-        self.assertFalse(new.observation_ids | new.snapshot_ids)
+        self.assertFalse(new.observation_ids)
+        self.assertFalse(new.snapshot_ids)
         self.assertTrue(all(c.result == 'pending' for c in new.checklist_ids))
 
     def test_p3_t61_partial(self):
