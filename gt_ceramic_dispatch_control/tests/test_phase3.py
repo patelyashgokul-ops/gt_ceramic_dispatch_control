@@ -718,7 +718,8 @@ class TestPhase3(CeramicCase):
 
     def test_partial_unpicked_move_is_not_shortage(self):
         picking = self.prepared(qty=4, ordered=8)
-        picking.move_ids.copy({'picking_id': picking.id, 'move_line_ids': [], 'picked': False, 'product_uom_qty': 4})
+        remaining = picking.move_ids.copy({'picking_id': picking.id, 'move_line_ids': [], 'picked': False, 'product_uom_qty': 4})
+        remaining._action_confirm(merge=False)
         doc = self.document(picking)
         self.assertEqual(sum(doc.line_ids.mapped('quantity')), 4)
         self.assertTrue(self.ready(doc).action_verify())
