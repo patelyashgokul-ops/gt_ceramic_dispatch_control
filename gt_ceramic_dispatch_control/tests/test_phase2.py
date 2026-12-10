@@ -68,6 +68,7 @@ class TestPhase2(CeramicCase):
         rmove = picking.move_ids.filtered(lambda m: m.origin_returned_move_id == move)
         rmove.product_uom_qty = qty
         picking.action_confirm()
+        rmove._do_unreserve()
         self.env['stock.move.line'].create({'move_id': rmove.id, 'picking_id': picking.id,
             'product_id': self.product.id, 'uom_id': self.product.uom_id.id, 'quantity': qty,
             'lot_id': self.lot.id, 'location_id': rmove.location_id.id, 'location_dest_id': rmove.location_dest_id.id})

@@ -38,7 +38,7 @@
             <div class="alert alert-info" role="status">Availability is advisory and time-sensitive. History uses current lot metadata; Phase 2 has no verified dispatch metadata snapshots. No stock reservations are made by this planner.</div>
             <group><field name="sale_line_id"/><field name="company_id"/><field name="product_id"/><field name="requirement_id"/><field name="move_id"/>
                 <field name="mode"/><field name="warehouse_id" invisible="mode != 'availability'"/><field name="source_location_id" invisible="mode != 'availability'"/>
-                <field name="shipping_partner_id" invisible="mode != 'history'"/><field name="offset"/><field name="limit"/><field name="calculated_at"/></group>
+                <field name="shipping_partner_id" invisible="mode != 'history'"/><field name="offset"/><field name="limit"/><field name="eligible_only"/><field name="reason_filter"/><field name="calculated_at"/></group>
             <button name="action_refresh" type="object" string="Calculate / Refresh" class="btn-primary"/>
             <field name="row_ids"><list create="0" edit="0" delete="0" decoration-muted="not eligible">
                 <field name="lot_id"/><field name="shade_id"/><field name="calibre_id"/><field name="eligible"/><field name="reason_code"/>
