@@ -294,6 +294,10 @@ class TestPhase1(CeramicCase):
         move.picked = True
         move._action_done()
         self.assertEqual(move.state, 'done')
+        # Isolate historical usage from any remaining quant, including customer
+        # locations. This fixture-only reset does not alter completed moves.
+        self.env['stock.quant'].search([('product_id', '=', self.product.id), ('company_id', '=', self.company.id)]).write({'quantity': 0, 'reserved_quantity': 0})
+        self.assertEqual(move.quantity, 4)
         self.assert_rejected(lambda: self.profile.write({'boxes_per_pallet': 20}))
         self.assert_rejected(lambda: metadata.write({'production_batch': 'OTHER'}))
 
