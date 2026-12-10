@@ -1,0 +1,15 @@
+{
+    'name': 'Ceramic Dispatch Control',
+    'version': '20.0.1.0.0',
+    'author': 'Golok Technology',
+    'support': 'patelyash.gokul@gmail.com',
+    'category': 'Inventory/Inventory',
+    'summary': 'Company-specific ceramic packaging and lot configuration',
+    'license': 'OPL-1',
+    'price': 199,
+    'currency': 'USD',
+    'depends': ['base', 'mail', 'stock', 'sale_stock'],
+    'data': ['security/security.xml', 'security/ir.model.access.csv', 'views/ceramic_views.xml'],
+    'application': True,
+    'installable': True,
+}

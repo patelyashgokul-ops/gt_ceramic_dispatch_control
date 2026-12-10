@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.test/*.conf
+.test/data/
+.test/*.log
+.test/*.json
