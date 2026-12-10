@@ -169,7 +169,7 @@ class Observation(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         protected = {'recorded_by', 'recorded_at', 'quantity', 'total_pieces', 'area_sqm', 'area_sqft', 'packaging_snapshot',
-                     'reviewed_by', 'reviewed_at', 'confirm_recount'}
+                     'reviewed_by', 'reviewed_at', 'confirm_recount', 'inspection_notes'}
         cleaned = []
         for vals in vals_list:
             if set(vals) & protected or any(k.startswith('inspector_') for k in vals):
@@ -180,7 +180,7 @@ class Observation(models.Model):
             vals.update(self._normalized(vals), recorded_by=self.env.uid, recorded_at=fields.Datetime.now(),
                         reviewed_by=False, reviewed_at=False, inspector_boxes=0, inspector_loose=0,
                         inspector_shade=False, inspector_calibre=False, inspector_batch=False,
-                        inspector_product_id=False, inspector_lot_id=False)
+                        inspector_product_id=False, inspector_lot_id=False, inspection_notes=False)
             cleaned.append(vals)
         return super().create(cleaned)
 
@@ -273,7 +273,8 @@ class Pallet(models.Model):
     def create(self, vals_list):
         cleaned = []
         for vals in vals_list:
-            if 'active_claim' in vals:
+            if set(vals) & {'active_claim', 'contents', 'inspection_status', 'expected_boxes', 'observed_boxes', 'observed_loose',
+                            'observed_pieces', 'observed_area_sqm', 'content_line_count', 'product_count', 'lot_count', 'shade_count', 'calibre_count'}:
                 raise AccessError(_('Pallet claims are controlled internally.'))
             vals = dict(vals)
             vals['identifier'] = (vals.get('identifier') or '').strip().upper()
@@ -302,7 +303,8 @@ class Pallet(models.Model):
             claims.append((dispatch_id, company, identifier, package, True))
 
     def write(self, vals):
-        if 'active_claim' in vals:
+        if set(vals) & {'active_claim', 'contents', 'inspection_status', 'expected_boxes', 'observed_boxes', 'observed_loose',
+                        'observed_pieces', 'observed_area_sqm', 'content_line_count', 'product_count', 'lot_count', 'shade_count', 'calibre_count'}:
             raise AccessError(_('Pallet claims are controlled internally.'))
         vals = dict(vals)
         if 'identifier' in vals:
@@ -365,6 +367,7 @@ class Checklist(models.Model):
     reason = fields.Text()
     checked_by = fields.Many2one('res.users', readonly=True)
     checked_at = fields.Datetime(readonly=True)
+    evidence_id = fields.Many2one('ir.attachment', ondelete='restrict')
     _code_unique = models.Constraint('UNIQUE(dispatch_id, code)', 'Checklist item already exists.')
 
     @api.model_create_multi
@@ -376,13 +379,18 @@ class Checklist(models.Model):
                                               company_id=self.env['gt.ceramic.dispatch'].browse(v['dispatch_id']).company_id.id) for v in vals_list])
 
     def write(self, vals):
-        if set(vals) - {'result', 'reason'}:
+        if set(vals) - {'result', 'reason', 'evidence_id'}:
             raise AccessError(_('Checklist definitions and provenance are protected.'))
         for rec in self:
             rec.dispatch_id._lock()
             rec.dispatch_id._inspector()
             if rec.dispatch_id.state != 'awaiting_inspection' or rec.result != 'pending':
                 raise AccessError(_('Only pending checklist items in a submitted inspection can be completed.'))
+            if vals.get('evidence_id'):
+                evidence = self.env['ir.attachment'].browse(vals['evidence_id'])
+                evidence.check_access('read')
+                if evidence.res_model != 'gt.ceramic.dispatch' or evidence.res_id != rec.dispatch_id.id or evidence.public or evidence.access_token:
+                    raise AccessError(_('Checklist evidence must be private and belong to this dispatch.'))
             result = vals.get('result', rec.result)
             if result == 'na' and (not rec.na_allowed or not (vals.get('reason', rec.reason) or '').strip()):
                 raise ValidationError(_('Not applicable requires an allowed item and an explanation.'))

@@ -46,6 +46,7 @@ class Dispatch(models.Model):
     warehouse_id = fields.Many2one('stock.warehouse', readonly=True, check_company=True)
     location_id = fields.Many2one('stock.location', readonly=True, check_company=True)
     sale_ids = fields.Many2many('sale.order', readonly=True, check_company=True)
+    requirement_ids = fields.Many2many('gt.ceramic.requirement', compute='_compute_requirements', compute_sudo=False)
     revision = fields.Integer(required=True, readonly=True)
     previous_id = fields.Many2one('gt.ceramic.dispatch', readonly=True, ondelete='restrict', check_company=True)
     is_current = fields.Boolean(default=True, readonly=True, index=True, copy=False)
@@ -257,7 +258,7 @@ class Dispatch(models.Model):
             'inspector_boxes', 'inspector_loose', 'inspector_shade', 'inspector_calibre', 'inspector_batch',
             'reviewed_by', 'reviewed_at', 'inspection_notes', 'evidence_id', 'inspector_product_id', 'inspector_lot_id'], load=None),
             'pallets': self.pallet_ids.sorted('id').read(['identifier', 'package_id', 'package_role', 'barcode', 'sequence', 'notes'], load=None),
-            'checklist': self.checklist_ids.sorted('id').read(['code', 'name', 'result', 'reason', 'checked_by', 'checked_at'], load=None),
+            'checklist': self.checklist_ids.sorted('id').read(['code', 'name', 'result', 'reason', 'checked_by', 'checked_at', 'evidence_id'], load=None),
             'require_pallets': self.require_pallets}
 
     def _snapshot_data(self):
@@ -273,6 +274,10 @@ class Dispatch(models.Model):
                 'inspector': self.inspector_id.display_name, 'submitted_by': self.submitted_by.id,
                 'prepared_at': str(self.prepared_at), 'submitted_at': str(self.submitted_at),
                 'planned_fingerprint': self.planned_fingerprint}
+
+    def _compute_requirements(self):
+        for rec in self:
+            rec.requirement_ids = rec.line_ids.requirement_id
 
     def _compute_totals(self):
         for rec in self:
