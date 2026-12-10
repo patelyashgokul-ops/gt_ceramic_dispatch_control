@@ -164,7 +164,8 @@ class CeramicProfile(models.Model):
         self.ensure_one()
         self.check_access('read')
         self._check_configuration()
-        return json.dumps({'schema_version': 1, 'product_id': self.product_id.id, 'product_reference': self.product_id.default_code or '',
+        return json.dumps({'schema_version': 1, 'profile_id': self.id, 'product_id': self.product_id.id,
+                           'product_name': self.product_id.name, 'product_reference': self.product_id.default_code or '',
                            'company_id': self.company_id.id, 'length_mm': self.length_mm, 'width_mm': self.width_mm,
                            'thickness_mm': self.thickness_mm, 'pieces_per_box': self.pieces_per_box,
                            'effective_coverage_sqm': self.effective_area_box, 'boxes_per_pallet': self.boxes_per_pallet,
@@ -173,3 +174,18 @@ class CeramicProfile(models.Model):
                                    'relative_uom_id': self.uom_id.relative_uom_id.id or None,
                                    'quantity_precision_digits': self.env['decimal.precision'].precision_get('Product Unit')}},
                           sort_keys=True, allow_nan=False)
+
+    def _normalize_snapshot(self, snapshot, quantity, uom=None):
+        """Reuse Phase 1 formulas on scalar confirmed configuration, never current packaging."""
+        data = json.loads(snapshot)
+        frozen = self.new({
+            'product_id': data['product_id'], 'company_id': data['company_id'],
+            'length_mm': data['length_mm'], 'width_mm': data['width_mm'],
+            'pieces_per_box': data['pieces_per_box'], 'printed_coverage': data['effective_coverage_sqm'],
+            'boxes_per_pallet': data['boxes_per_pallet'], 'stock_mode': data['stock_mode'],
+            'loose_pieces_allowed': data['loose_pieces_allowed'],
+        })
+        unit = self.env['uom.uom'].browse(data['uom']['id'])
+        if unit.factor != data['uom']['factor'] or (unit.relative_uom_id.id or None) != data['uom']['relative_uom_id']:
+            raise ValidationError(_('The confirmed UoM mapping has changed.'))
+        return frozen.normalize_quantity(quantity, uom or unit)
