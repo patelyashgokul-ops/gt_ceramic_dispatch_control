@@ -97,6 +97,14 @@
             <page string="Ceramic Requirements" groups="gt_ceramic_dispatch_control.group_reader" invisible="not ceramic_move_ids">
                 <field name="ceramic_move_ids" readonly="1"><list create="0" edit="0" delete="0">
                     <field name="product_id"/><field name="ceramic_requirement_id"/><field name="product_uom_qty"/>
+                    <field name="ceramic_policy"/><field name="ceramic_shade_id"/><field name="ceramic_calibre_id"/><field name="ceramic_lot_id"/>
+                    <field name="ceramic_ordered_qty" optional="hide"/><field name="ceramic_gross_qty"/><field name="ceramic_returned_qty" optional="hide"/>
+                    <field name="ceramic_net_qty" optional="hide"/><field name="ceramic_remaining_qty"/>
+                    <field name="ceramic_packaging_valid" column_invisible="1"/>
+                    <field name="ceramic_full_boxes" invisible="not ceramic_packaging_valid"/>
+                    <field name="ceramic_loose_pieces" invisible="not ceramic_packaging_valid"/>
+                    <field name="ceramic_area_sqm" invisible="not ceramic_packaging_valid"/><field name="ceramic_area_sqft" optional="hide" invisible="not ceramic_packaging_valid"/>
+                    <field name="ceramic_estimated_pallets" optional="hide" invisible="not ceramic_packaging_valid"/>
                     <field name="ceramic_outbound"/><button name="action_ceramic_availability" type="object" string="Matching Lot Availability"/>
                 </list><form create="0" edit="0" delete="0"><group><field name="ceramic_requirement_id"/><field name="ceramic_summary"/></group></form></field>
             </page></xpath></field>

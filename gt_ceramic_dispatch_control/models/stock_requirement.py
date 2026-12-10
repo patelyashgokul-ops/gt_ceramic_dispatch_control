@@ -17,6 +17,21 @@ class StockMove(models.Model):
                                             ondelete='restrict', check_company=True, readonly=True)
     ceramic_outbound = fields.Boolean(compute='_compute_ceramic_outbound')
     ceramic_summary = fields.Json(compute='_compute_ceramic_summary')
+    ceramic_policy = fields.Selection(related='ceramic_requirement_id.ceramic_policy')
+    ceramic_shade_id = fields.Many2one(related='ceramic_requirement_id.ceramic_shade_id')
+    ceramic_calibre_id = fields.Many2one(related='ceramic_requirement_id.ceramic_calibre_id')
+    ceramic_lot_id = fields.Many2one(related='ceramic_requirement_id.ceramic_lot_id')
+    ceramic_ordered_qty = fields.Float('Ordered Stock Units', compute='_compute_ceramic_summary')
+    ceramic_gross_qty = fields.Float('Gross Delivered Units', compute='_compute_ceramic_summary')
+    ceramic_returned_qty = fields.Float('Completed Return Units', compute='_compute_ceramic_summary')
+    ceramic_net_qty = fields.Float('Net Delivered Units', compute='_compute_ceramic_summary')
+    ceramic_remaining_qty = fields.Float('Remaining Requirement Units', compute='_compute_ceramic_summary')
+    ceramic_full_boxes = fields.Integer('Demand Full Boxes', compute='_compute_ceramic_summary')
+    ceramic_loose_pieces = fields.Integer('Demand Loose Pieces', compute='_compute_ceramic_summary')
+    ceramic_area_sqm = fields.Float('Demand Area (m²)', compute='_compute_ceramic_summary')
+    ceramic_area_sqft = fields.Float('Demand Area (ft²)', compute='_compute_ceramic_summary')
+    ceramic_estimated_pallets = fields.Float('Estimated Box-based Pallets', compute='_compute_ceramic_summary')
+    ceramic_packaging_valid = fields.Boolean(compute='_compute_ceramic_summary')
 
     @api.depends('ceramic_requirement_id', 'location_dest_id.usage', 'location_id.usage', 'origin_returned_move_id')
     def _compute_ceramic_outbound(self):
@@ -43,6 +58,10 @@ class StockMove(models.Model):
             key = history.move_id.origin_returned_move_id.sale_line_id.id
             returned_by_line[key] = returned_by_line.get(key, 0) + history.quantity_product_uom
         for move in self:
+            move.ceramic_ordered_qty = move.ceramic_gross_qty = move.ceramic_returned_qty = move.ceramic_net_qty = 0
+            move.ceramic_remaining_qty = move.ceramic_full_boxes = move.ceramic_loose_pieces = 0
+            move.ceramic_area_sqm = move.ceramic_area_sqft = move.ceramic_estimated_pallets = 0
+            move.ceramic_packaging_valid = False
             req = move.ceramic_requirement_id
             if not req:
                 move.ceramic_summary = False
@@ -59,8 +78,20 @@ class StockMove(models.Model):
                        'ordered': ordered, 'delivery_demand': demand, 'gross_delivered': gross,
                        'returned': returned, 'net_delivered': gross - returned,
                        'remaining': max(0, ordered - (gross - returned)), 'baseline': baselines[req.id]}
+            move.ceramic_ordered_qty = ordered
+            move.ceramic_gross_qty = gross
+            move.ceramic_returned_qty = returned
+            move.ceramic_net_qty = gross - returned
+            move.ceramic_remaining_qty = summary['remaining']
             try:
-                summary['demand_packaging'] = req.packaging(demand)
+                packaging = req.packaging(demand)
+                summary['demand_packaging'] = packaging
+                move.ceramic_full_boxes = packaging['full_boxes']
+                move.ceramic_loose_pieces = packaging['loose_pieces']
+                move.ceramic_area_sqm = packaging['area_sqm']
+                move.ceramic_area_sqft = packaging['area_sqft']
+                move.ceramic_estimated_pallets = packaging['estimated_box_based_pallets']
+                move.ceramic_packaging_valid = True
             except ValidationError as exc:
                 summary['packaging_error'] = str(exc)
             move.ceramic_summary = summary
