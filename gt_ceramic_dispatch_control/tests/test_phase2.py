@@ -198,6 +198,7 @@ class TestPhase2(CeramicCase):
     def test_p2_t22_eligible(self):
         req = self.confirmed(ceramic_shade_id=self.shade.id, ceramic_calibre_id=self.calibre.id).ceramic_requirement_id
         self.assertTrue(req.evaluate_lot(self.lot)['eligible'])
+        self.assertTrue(req.evaluate_lot(self.lot.id)['eligible'])
 
     def test_p2_t23_wrong_shade(self):
         req = self.confirmed(ceramic_shade_id=self.other_shade().id).ceramic_requirement_id
