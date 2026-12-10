@@ -90,6 +90,9 @@ class Picking(models.Model):
         latest = self.env['gt.ceramic.dispatch'].search([('picking_id', '=', self.id)], order='revision desc', limit=1)
         doc_model = self.env['gt.ceramic.dispatch']
         doc = super(Dispatch, doc_model).create({'name': sequence._next(), 'company_id': self.company_id.id,
+            'state': 'draft', 'is_current': True, 'inspector_id': False, 'submitted_by': False,
+            'submitted_at': False, 'verified_at': False, 'verified_by': False, 'physical_fingerprint': False,
+            'results': False, 'observation_ids': [], 'pallet_ids': [], 'checklist_ids': [], 'snapshot_ids': [],
             'picking_id': self.id, 'partner_id': self.partner_id.commercial_partner_id.id, 'shipping_id': self.partner_id.id,
             'warehouse_id': self.picking_type_id.warehouse_id.id, 'location_id': self.location_id.id,
             'sale_ids': [Command.set(moves.sale_line_id.order_id.ids)], 'revision': latest.revision + 1 if latest else 1,
