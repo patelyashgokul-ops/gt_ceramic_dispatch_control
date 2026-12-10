@@ -28,6 +28,10 @@ class CeramicCode(models.AbstractModel):
     def create(self, vals_list):
         return super().create([self._normalized_values(vals) for vals in vals_list])
 
+    @api.model
+    def default_get(self, field_names):
+        return self._normalized_values(super().default_get(field_names))
+
     def _referenced(self):
         self.ensure_one()
         field = 'shade_id' if self._name == 'gt.ceramic.shade' else 'calibre_id'
@@ -70,7 +74,7 @@ class CeramicCalibre(models.Model):
         for vals in vals_list:
             for key in ('actual_length_mm', 'actual_width_mm'):
                 if key in vals:
-                    number(self.env, vals[key], self._fields[key].string)
+                    vals[key] = number(self.env, vals[key], self._fields[key].string)
 
     @api.constrains('actual_length_mm', 'actual_width_mm')
     def _check_dimensions(self):

@@ -24,7 +24,8 @@ class ProductTemplate(models.Model):
             if changed:
                 # Private existence-only check. All companies including archived
                 # profiles matter when protecting a shared product's stock semantics.
-                profiles = self.env['gt.ceramic.profile'].sudo().with_context(active_test=False).search_count([('product_id', 'in', rec.product_variant_ids.ids)], limit=1)
+                variant_ids = rec.with_context(active_test=False).product_variant_ids.ids
+                profiles = self.env['gt.ceramic.profile'].sudo().with_context(active_test=False).search_count([('product_id', 'in', variant_ids)], limit=1)
                 if profiles:
                     raise ValidationError(_('This product has ceramic configuration. Its base UoM, tracking, stock type and company cannot be changed. Remove unused ceramic configuration first, or create a new product.'))
         return super().write(vals)

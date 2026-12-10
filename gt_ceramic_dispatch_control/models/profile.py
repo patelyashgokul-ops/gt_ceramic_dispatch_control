@@ -77,7 +77,12 @@ class CeramicProfile(models.Model):
         for vals in vals_list:
             for key in ('length_mm', 'width_mm', 'thickness_mm', 'printed_coverage', 'weight_per_box', 'pieces_per_box', 'boxes_per_pallet'):
                 if key in vals:
-                    number(self.env, vals[key], self._fields[key].string, positive=key in ('length_mm', 'width_mm', 'pieces_per_box', 'boxes_per_pallet'), integer=key in ('pieces_per_box', 'boxes_per_pallet'))
+                    is_count = key in ('pieces_per_box', 'boxes_per_pallet')
+                    value = number(self.env, vals[key], self._fields[key].string,
+                                   positive=key in ('length_mm', 'width_mm', 'pieces_per_box', 'boxes_per_pallet'), integer=is_count)
+                    if is_count and value > 2 ** 31 - 1:
+                        raise ValidationError(_('%s exceeds the supported maximum of 2,147,483,647.', self._fields[key].string))
+                    vals[key] = value
 
     @api.constrains('product_id', 'length_mm', 'width_mm', 'thickness_mm', 'printed_coverage', 'weight_per_box', 'pieces_per_box', 'boxes_per_pallet', 'stock_mode', 'loose_pieces_allowed', 'company_id')
     def _check_configuration(self):
