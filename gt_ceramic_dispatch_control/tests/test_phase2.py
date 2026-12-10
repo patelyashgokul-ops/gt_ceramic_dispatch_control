@@ -647,9 +647,13 @@ class TestPhase2(CeramicCase):
         line = self.confirmed(ceramic_shade_id=self.shade.id)
         user = self.make_user('p2_audit_move_reader', 'sales_user')
         user.write({'group_ids': [Command.link(self.env.ref('sales_team.group_sale_salesman').id)]})
+        own_move = line.move_ids.with_user(self.sales)
+        self.assertEqual(own_move.ceramic_shade_id, self.shade.with_user(self.sales))
+        self.assertEqual(own_move.ceramic_summary['ordered'], 8)
         move = line.move_ids.with_user(user)
         move.check_access('read')  # Standard sale_stock allows this broader read.
         self.reject(lambda: move.read(['ceramic_policy', 'ceramic_shade_id', 'ceramic_lot_id']), AccessError)
+        self.reject(lambda: move.read(['ceramic_summary']), AccessError)
 
     def test_audit_ordinary_line_conversion_requires_role(self):
         product = self.env['product.product'].create({'name': 'Convert Ordinary', 'is_storable': True})

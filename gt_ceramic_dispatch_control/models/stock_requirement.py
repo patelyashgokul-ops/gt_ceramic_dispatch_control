@@ -2,6 +2,8 @@
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, ValidationError
 
+from .requirement import POLICIES
+
 
 class StockRule(models.Model):
     _inherit = 'stock.rule'
@@ -17,10 +19,10 @@ class StockMove(models.Model):
                                             ondelete='restrict', check_company=True, readonly=True)
     ceramic_outbound = fields.Boolean(compute='_compute_ceramic_outbound')
     ceramic_summary = fields.Json(compute='_compute_ceramic_summary')
-    ceramic_policy = fields.Selection(related='ceramic_requirement_id.ceramic_policy')
-    ceramic_shade_id = fields.Many2one(related='ceramic_requirement_id.ceramic_shade_id')
-    ceramic_calibre_id = fields.Many2one(related='ceramic_requirement_id.ceramic_calibre_id')
-    ceramic_lot_id = fields.Many2one(related='ceramic_requirement_id.ceramic_lot_id')
+    ceramic_policy = fields.Selection(POLICIES, compute='_compute_ceramic_requirement_fields', compute_sudo=False)
+    ceramic_shade_id = fields.Many2one('gt.ceramic.shade', compute='_compute_ceramic_requirement_fields', compute_sudo=False)
+    ceramic_calibre_id = fields.Many2one('gt.ceramic.calibre', compute='_compute_ceramic_requirement_fields', compute_sudo=False)
+    ceramic_lot_id = fields.Many2one('stock.lot', compute='_compute_ceramic_requirement_fields', compute_sudo=False)
     ceramic_ordered_qty = fields.Float('Ordered Stock Units', compute='_compute_ceramic_summary')
     ceramic_gross_qty = fields.Float('Gross Delivered Units', compute='_compute_ceramic_summary')
     ceramic_returned_qty = fields.Float('Completed Return Units', compute='_compute_ceramic_summary')
@@ -33,12 +35,26 @@ class StockMove(models.Model):
     ceramic_estimated_pallets = fields.Float('Estimated Box-based Pallets', compute='_compute_ceramic_summary')
     ceramic_packaging_valid = fields.Boolean(compute='_compute_ceramic_summary')
 
+    @api.depends('ceramic_requirement_id')
+    @api.depends_context('uid')
+    def _compute_ceramic_requirement_fields(self):
+        requirements = self.ceramic_requirement_id
+        if requirements:
+            # Standard sale_stock grants salespeople broad stock.move access.
+            # Explicitly check the source instead of sudo-computed related fields.
+            requirements.check_access('read')
+        for move in self:
+            req = move.ceramic_requirement_id
+            for key in ('ceramic_policy', 'ceramic_shade_id', 'ceramic_calibre_id', 'ceramic_lot_id'):
+                move[key] = req[key] if req else False
+
     @api.depends('ceramic_requirement_id', 'location_dest_id.usage', 'location_id.usage', 'origin_returned_move_id')
     def _compute_ceramic_outbound(self):
         for move in self:
             move.ceramic_outbound = bool(move.ceramic_requirement_id and move.location_dest_id.usage == 'customer'
                                         and move.location_id.usage != 'customer' and not move.origin_returned_move_id)
 
+    @api.depends_context('uid')
     def _compute_ceramic_summary(self):
         requirements = self.ceramic_requirement_id
         if requirements:

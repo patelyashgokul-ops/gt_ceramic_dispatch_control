@@ -40,14 +40,13 @@ class Planning(models.TransientModel):
         self.check_access('read')
         line = self.sale_line_id
         line.ensure_one()
+        line.check_access('read')
+        line.order_id.check_access('read')
         if self.move_id:
             self.move_id.check_access('read')
             req = self.move_id.ceramic_requirement_id
             if not req or req.sale_line_id != line or (self.requirement_id and self.requirement_id != req):
                 raise AccessError(_('The supplied move does not belong to this requirement.'))
-        else:
-            line.check_access('read')
-            line.order_id.check_access('read')
         if line.company_id not in self.env.companies:
             raise AccessError(_('The sales company is not allowed.'))
         if self.requirement_id:

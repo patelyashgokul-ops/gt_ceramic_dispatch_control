@@ -55,13 +55,14 @@ class RevisionWizard(models.TransientModel):
             if not (self.reason or '').strip():
                 raise ValidationError(_('A reason for change is required.'))
             values = self._requirement_values()
+            changed = {key for key in VALUES if values[key] != old._requirement_values()[key]}
             if old._requirement_values() == values:
                 return {'type': 'ir.actions.act_window_close'}
             if old._outbound_lines():
                 raise ValidationError(_('Completed deliveries preserve this requirement baseline. Changes after shipment require the future concession workflow.'))
             from .sale_requirement import SaleLine
             super(SaleLine, line).write(values)
-            line._validate_requirement(new_references=set(VALUES))
+            line._validate_requirement(new_references=changed)
             revision = line._confirm_requirement(self.reason)
             moves = self.env['stock.move'].search([('ceramic_requirement_id', '=', old.id), ('state', 'not in', ['done', 'cancel'])])
             moves.check_access('write')

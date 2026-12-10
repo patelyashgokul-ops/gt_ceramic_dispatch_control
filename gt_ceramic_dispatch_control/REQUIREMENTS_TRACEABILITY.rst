@@ -59,7 +59,13 @@ P2-T01--P2-T60 method index
 -------------------------
 
 Permanent methods in ``tests/test_phase2.py`` are named ``test_p2_tNN_*`` with
-one method per requested case, plus 13 extended checks (73 Phase 2 methods total).
+one method per requested case, plus 16 extended checks (76 Phase 2 methods total).
+The second review adds ``test_audit_unrelated_move_requirement_fields`` (source
+access and user-specific computed-value caching),
+``test_audit_ordinary_line_conversion_requires_role`` (ordinary-to-ceramic role
+boundary), and ``test_audit_note_revision_preserves_archived_codes`` (unchanged
+historical references during a notes-only revision). These three tests first
+reproduced defects in p2-audit-20261210_153122.log before the fixes.
 T57 tests stale competing revisions and sequence stability. The separate race
 uses two real PostgreSQL connections, tests transaction retry, and asserts one
 revision ID and revision number. Tests never use a production database.

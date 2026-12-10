@@ -133,6 +133,9 @@ class SaleLine(models.Model):
     def write(self, vals):
         if INTERNAL.intersection(vals):
             raise AccessError(_('Ceramic applicability and revision references are server controlled.'))
+        if vals.get('product_id') and self.env['gt.ceramic.profile'].sudo().with_context(active_test=False).search_count([
+                ('product_id', '=', vals['product_id']), ('company_id', 'in', self.company_id.ids)], limit=1):
+            self._authorize_requirements()
         if set(VALUES).union({'product_uom_qty', 'product_uom_id', 'product_id'}).intersection(vals) and any(self.mapped('ceramic_controlled')):
             self._authorize_requirements()
         if set(VALUES).intersection(vals):
