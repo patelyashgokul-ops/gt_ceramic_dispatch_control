@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_requirement_list" model="ir.ui.view">
+        <field name="name">gt.ceramic.requirement.list</field><field name="model">gt.ceramic.requirement</field>
+        <field name="arch" type="xml"><list create="0" edit="0" delete="0">
+            <field name="sale_id"/><field name="sale_line_id"/><field name="partner_id"/><field name="product_id"/>
+            <field name="revision"/><field name="ceramic_policy"/><field name="ceramic_shade_id"/><field name="ceramic_calibre_id"/>
+            <field name="ceramic_lot_id"/><field name="confirmed_at"/><field name="company_id" groups="base.group_multi_company"/>
+        </list></field>
+    </record>
+    <record id="view_requirement_form" model="ir.ui.view">
+        <field name="name">gt.ceramic.requirement.form</field><field name="model">gt.ceramic.requirement</field>
+        <field name="arch" type="xml"><form create="0" edit="0" delete="0"><sheet>
+            <group><field name="company_id"/><field name="sale_id"/><field name="sale_line_id"/><field name="product_id"/><field name="partner_id"/>
+                <field name="revision"/><field name="previous_id"/><field name="status"/><field name="confirmed_at"/><field name="confirmed_by"/></group>
+            <group string="Immutable Customer Requirements"><field name="ceramic_policy"/><field name="ceramic_shade_id"/><field name="ceramic_calibre_id"/>
+                <field name="ceramic_lot_id"/><field name="ceramic_loose_allowed"/><field name="ceramic_mixed_reason"/><field name="ceramic_notes"/>
+                <field name="ceramic_previous_line_id"/><field name="change_reason"/></group>
+            <group string="Confirmed Configuration"><field name="profile_id"/><field name="snapshot"/><field name="baseline"/></group>
+            <field name="move_ids" readonly="1"/>
+        </sheet></form></field>
+    </record>
+    <record id="view_requirement_search" model="ir.ui.view">
+        <field name="name">gt.ceramic.requirement.search</field><field name="model">gt.ceramic.requirement</field>
+        <field name="arch" type="xml"><search><field name="sale_id"/><field name="partner_id"/><field name="product_id"/><field name="company_id"/><field name="ceramic_policy"/>
+            <filter name="single_lot" string="Single Lot" domain="[('ceramic_policy', '=', 'single_lot')]"/>
+            <filter name="mixed" string="Mixed Lots" domain="[('ceramic_policy', '=', 'mixed')]"/>
+            <filter name="company" string="Company" context="{'group_by': 'company_id'}"/>
+            <filter name="customer" string="Customer" context="{'group_by': 'partner_id'}"/>
+        </search></field>
+    </record>
+    <record id="action_requirements" model="ir.actions.act_window">
+        <field name="name">Ceramic Sales Requirements</field><field name="res_model">gt.ceramic.requirement</field><field name="view_mode">list,form</field>
+    </record>
+    <record id="view_planning_form" model="ir.ui.view">
+        <field name="name">gt.ceramic.planning.form</field><field name="model">gt.ceramic.planning</field>
+        <field name="arch" type="xml"><form string="Ceramic Planning">
+            <div class="alert alert-info">Availability is advisory and time-sensitive. History uses current lot metadata; Phase 2 has no verified dispatch metadata snapshots. No stock reservations are made by this planner.</div>
+            <group><field name="sale_line_id"/><field name="company_id"/><field name="product_id"/><field name="requirement_id"/><field name="move_id"/>
+                <field name="mode"/><field name="warehouse_id" invisible="mode != 'availability'"/><field name="source_location_id" invisible="mode != 'availability'"/>
+                <field name="shipping_partner_id" invisible="mode != 'history'"/><field name="offset"/><field name="limit"/><field name="calculated_at"/></group>
+            <button name="action_refresh" type="object" string="Calculate / Refresh" class="btn-primary"/>
+            <field name="row_ids"><list create="0" edit="0" delete="0" decoration-muted="not eligible">
+                <field name="lot_id"/><field name="shade_id"/><field name="calibre_id"/><field name="eligible"/><field name="reason_code"/>
+                <field name="on_hand"/><field name="reserved"/><field name="free"/><field name="reason"/>
+            </list><form create="0" edit="0" delete="0"><group><field name="lot_id"/><field name="history_line_id"/><field name="reason"/><field name="details"/></group></form></field>
+            <group string="Explicit Historical Matching" invisible="mode != 'history'">
+                <field name="selected_row_id"/><field name="copy_mode"/><field name="acknowledge_legacy"/>
+                <button name="action_copy_history" type="object" string="Copy Selected Requirements" groups="gt_ceramic_dispatch_control.group_sales_user,gt_ceramic_dispatch_control.group_dispatch_manager"/>
+            </group><footer><button string="Close" special="cancel"/></footer>
+        </form></field>
+    </record>
+    <record id="view_revision_wizard" model="ir.ui.view">
+        <field name="name">gt.ceramic.revision.wizard.form</field><field name="model">gt.ceramic.revision.wizard</field>
+        <field name="arch" type="xml"><form string="Update Ceramic Requirement"><group>
+            <field name="sale_line_id" readonly="1"/><field name="company_id"/><field name="product_id"/><field name="expected_requirement_id"/>
+            <field name="ceramic_policy" required="1"/><field name="ceramic_shade_id"/><field name="ceramic_calibre_id"/>
+            <field name="ceramic_lot_id" required="ceramic_policy == 'specific_lot'"/><field name="ceramic_loose_allowed"/>
+            <field name="ceramic_notes"/><field name="ceramic_mixed_reason" required="ceramic_policy == 'mixed'"/>
+            <field name="ceramic_previous_line_id"/><field name="reason"/><field name="preview"/>
+            </group><div class="alert alert-info">Existing reserved lots stay unchanged. Review open moves for reservations that no longer match the proposed requirement.</div>
+            <footer><button name="action_apply" type="object" string="Accept Revision" class="btn-primary"/><button special="cancel" string="Cancel"/></footer>
+        </form></field>
+    </record>
+    <record id="view_sale_ceramic" model="ir.ui.view">
+        <field name="name">sale.order.ceramic.requirements</field><field name="model">sale.order</field><field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='order_line']/list/field[@name='product_id']" position="after">
+                <field name="ceramic_controlled" column_invisible="True"/>
+                <field name="ceramic_requirement_id" optional="hide" groups="gt_ceramic_dispatch_control.group_reader"/>
+                <field name="ceramic_policy" optional="hide" readonly="ceramic_requirement_id != False" invisible="not ceramic_controlled" groups="gt_ceramic_dispatch_control.group_reader"/>
+                <field name="ceramic_shade_id" optional="hide" readonly="ceramic_requirement_id != False" invisible="not ceramic_controlled" groups="gt_ceramic_dispatch_control.group_reader"/>
+                <field name="ceramic_calibre_id" optional="hide" readonly="ceramic_requirement_id != False" invisible="not ceramic_controlled" groups="gt_ceramic_dispatch_control.group_reader"/>
+                <button name="action_ceramic_availability" type="object" string="Ceramic Lots" invisible="not ceramic_controlled" groups="gt_ceramic_dispatch_control.group_reader"/>
+                <button name="action_ceramic_history" type="object" string="Previous Deliveries" invisible="not ceramic_controlled" groups="gt_ceramic_dispatch_control.group_reader"/>
+                <button name="action_ceramic_revise" type="object" string="Update Requirement" invisible="not ceramic_requirement_id" groups="gt_ceramic_dispatch_control.group_sales_user,gt_ceramic_dispatch_control.group_dispatch_manager"/>
+                <button name="action_ceramic_revisions" type="object" string="Revisions" invisible="not ceramic_requirement_id" groups="gt_ceramic_dispatch_control.group_reader"/>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/form//field[@name='analytic_distribution']" position="after">
+                <field name="ceramic_controlled" invisible="1"/>
+                <group string="Ceramic Requirements" invisible="not ceramic_controlled" groups="gt_ceramic_dispatch_control.group_reader">
+                    <field name="ceramic_profile_id"/><field name="ceramic_requirement_id"/>
+                    <field name="ceramic_policy" required="ceramic_controlled" readonly="ceramic_requirement_id != False"/>
+                    <field name="ceramic_shade_id" readonly="ceramic_requirement_id != False"/><field name="ceramic_calibre_id" readonly="ceramic_requirement_id != False"/>
+                    <field name="ceramic_lot_id" readonly="ceramic_requirement_id != False" required="ceramic_controlled and ceramic_policy == 'specific_lot'"/>
+                    <field name="ceramic_loose_allowed" readonly="ceramic_requirement_id != False"/>
+                    <field name="ceramic_mixed_reason" readonly="ceramic_requirement_id != False" required="ceramic_controlled and ceramic_policy == 'mixed'"/>
+                    <field name="ceramic_notes" readonly="ceramic_requirement_id != False"/><field name="ceramic_previous_line_id" readonly="1"/>
+                    <field name="ceramic_packaging"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_picking_ceramic" model="ir.ui.view">
+        <field name="name">stock.picking.ceramic.requirements</field><field name="model">stock.picking</field><field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml"><xpath expr="//notebook" position="inside">
+            <page string="Ceramic Requirements" groups="gt_ceramic_dispatch_control.group_reader" invisible="not ceramic_move_ids">
+                <field name="ceramic_move_ids" readonly="1"><list create="0" edit="0" delete="0">
+                    <field name="product_id"/><field name="ceramic_requirement_id"/><field name="product_uom_qty"/>
+                    <field name="ceramic_outbound"/><button name="action_ceramic_availability" type="object" string="Matching Lot Availability"/>
+                </list><form create="0" edit="0" delete="0"><group><field name="ceramic_requirement_id"/><field name="ceramic_summary"/></group></form></field>
+            </page></xpath></field>
+    </record>
+    <menuitem id="menu_operations" name="Operations" parent="menu_ceramic_root" sequence="5"/>
+    <menuitem id="menu_requirements" name="Ceramic Sales Requirements" parent="menu_operations" action="action_requirements"/>
+    <record id="action_ceramic_history" model="ir.actions.act_window">
+        <field name="name">Customer Delivery History</field><field name="res_model">gt.ceramic.planning</field><field name="view_mode">form</field>
+        <field name="target">new</field><field name="context">{'default_mode': 'history'}</field>
+    </record>
+    <menuitem id="menu_history" name="Customer Delivery History" parent="menu_operations" action="action_ceramic_history"/>
+</odoo>

@@ -8,7 +8,7 @@ access_calibre_manager,calibre manager,gt.ceramic.calibre,group_configuration_ma
 access_lot_profile_reader,lot_profile reader,gt.ceramic.lot.profile,group_reader,r,
 access_lot_profile_manager,lot_profile manager,gt.ceramic.lot.profile,group_configuration_manager,crud,
 access_company_settings_manager,company_settings manager,gt.ceramic.company.settings,group_configuration_manager,crud,
-access_requirement_reader,requirement reader,gt.ceramic.requirement,group_reader,r,"['|', ('sale_id', 'access', 'read'), ('move_ids', 'access', 'read')]"
+access_requirement_reader,requirement reader,gt.ceramic.requirement,group_reader,r,"['|', ('sale_id', 'access', 'read'), ('move_ids', 'any', [('id', 'access', 'read')])]"
 access_planning_reader,planning reader,gt.ceramic.planning,group_reader,crud,
 access_planning_row_reader,planning row reader,gt.ceramic.planning.row,group_reader,crud,
 access_revision_sales,revision sales,gt.ceramic.revision.wizard,group_sales_user,crud,
