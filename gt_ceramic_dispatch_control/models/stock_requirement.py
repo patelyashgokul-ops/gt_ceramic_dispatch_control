@@ -1,0 +1,100 @@
+# Copyright 2026 Golok Technology. License OPL-1.
+from odoo import _, api, fields, models
+from odoo.exceptions import AccessError, ValidationError
+
+
+class StockRule(models.Model):
+    _inherit = 'stock.rule'
+
+    def _get_custom_move_fields(self):
+        return super()._get_custom_move_fields() + ['ceramic_requirement_id']
+
+
+class StockMove(models.Model):
+    _inherit = 'stock.move'
+
+    ceramic_requirement_id = fields.Many2one('gt.ceramic.requirement', copy=True, index=True,
+                                            ondelete='restrict', check_company=True, readonly=True)
+    ceramic_outbound = fields.Boolean(compute='_compute_ceramic_outbound')
+    ceramic_summary = fields.Json(compute='_compute_ceramic_summary')
+
+    @api.depends('ceramic_requirement_id', 'location_dest_id.usage', 'location_id.usage', 'origin_returned_move_id')
+    def _compute_ceramic_outbound(self):
+        for move in self:
+            move.ceramic_outbound = bool(move.ceramic_requirement_id and move.location_dest_id.usage == 'customer'
+                                        and move.location_id.usage != 'customer' and not move.origin_returned_move_id)
+
+    def _compute_ceramic_summary(self):
+        for move in self:
+            req = move.ceramic_requirement_id
+            if not req:
+                move.ceramic_summary = False
+                continue
+            lines = req._outbound_lines()
+            returns = self.env['stock.move.line'].search([
+                ('move_id.origin_returned_move_id', 'in', lines.move_id.ids), ('state', '=', 'done'),
+                ('location_id.usage', '=', 'customer'), ('company_id', '=', move.company_id.id)])
+            unit = move.product_id.uom_id
+            gross = sum(l.uom_id._compute_quantity(l.quantity, unit, round=False) for l in lines)
+            returned = sum(l.uom_id._compute_quantity(l.quantity, unit, round=False) for l in returns)
+            demand = move.uom_id._compute_quantity(move.product_uom_qty, unit, round=False)
+            ordered = req.sale_line_id.product_uom_id._compute_quantity(req.sale_line_id.product_uom_qty, unit, round=False)
+            summary = {'sale_order': req.sale_id.name, 'customer': req.partner_id.display_name,
+                       'product': move.product_id.display_name, 'revision': req.revision,
+                       'policy': req.ceramic_policy, 'shade': req.ceramic_shade_id.display_name or False,
+                       'calibre': req.ceramic_calibre_id.display_name or False, 'lot': req.ceramic_lot_id.name or False,
+                       'ordered': ordered, 'delivery_demand': demand, 'gross_delivered': gross,
+                       'returned': returned, 'net_delivered': gross - returned,
+                       'remaining': max(0, ordered - (gross - returned)), 'baseline': req._baseline()}
+            try:
+                summary['demand_packaging'] = req.packaging(demand)
+            except ValidationError as exc:
+                summary['packaging_error'] = str(exc)
+            move.ceramic_summary = summary
+
+    @api.constrains('ceramic_requirement_id', 'company_id', 'product_id', 'sale_line_id')
+    def _check_ceramic_requirement(self):
+        for move in self.filtered('ceramic_requirement_id'):
+            req = move.ceramic_requirement_id
+            req.check_access('read')
+            if req.company_id != move.company_id or req.product_id != move.product_id or (move.sale_line_id and req.sale_line_id != move.sale_line_id):
+                raise ValidationError(_('Stock move does not belong to this ceramic requirement.'))
+
+    def write(self, vals):
+        if 'ceramic_requirement_id' in vals and any(m.ceramic_requirement_id.id != vals['ceramic_requirement_id'] for m in self):
+            raise AccessError(_('Use the controlled sales requirement revision action to change move requirements.'))
+        return super().write(vals)
+
+    def _prepare_procurement_values(self):
+        values = super()._prepare_procurement_values()
+        if self.ceramic_requirement_id:
+            values['ceramic_requirement_id'] = self.ceramic_requirement_id.id
+        return values
+
+    @api.model
+    def _prepare_merge_moves_distinct_fields(self):
+        return super()._prepare_merge_moves_distinct_fields() + ['ceramic_requirement_id']
+
+    def action_ceramic_availability(self):
+        self.ensure_one()
+        self.check_access('read')
+        return self.ceramic_requirement_id.sale_line_id._planning_action('availability', requirement=self.ceramic_requirement_id) | {
+            'context': {'default_sale_line_id': self.ceramic_requirement_id.sale_line_id.id,
+                        'default_requirement_id': self.ceramic_requirement_id.id,
+                        'default_move_id': self.id, 'default_mode': 'availability'}}
+
+
+class StockPicking(models.Model):
+    _inherit = 'stock.picking'
+
+    ceramic_move_ids = fields.Many2many('stock.move', compute='_compute_ceramic_moves', string='Ceramic Requirements')
+
+    @api.depends('move_ids.ceramic_requirement_id')
+    def _compute_ceramic_moves(self):
+        for picking in self:
+            picking.ceramic_move_ids = picking.move_ids.filtered('ceramic_requirement_id')
+
+    def _prepare_return_move_default_values(self, move_id):
+        vals = super()._prepare_return_move_default_values(move_id)
+        vals['ceramic_requirement_id'] = move_id.ceramic_requirement_id.id
+        return vals
