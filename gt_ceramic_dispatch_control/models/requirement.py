@@ -90,6 +90,8 @@ class CeramicRequirement(models.Model):
 
     def _baselines(self, lines=None):
         """Batch across requirement revisions; query only relevant completed sales lines."""
+        if not self:
+            return {}
         self.check_access('read')
         if lines is None:
             lines = self.env['stock.move.line'].search([

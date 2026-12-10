@@ -120,6 +120,8 @@ class SaleLine(models.Model):
     def write(self, vals):
         if INTERNAL.intersection(vals):
             raise AccessError(_('Ceramic applicability and revision references are server controlled.'))
+        if set(VALUES).union({'product_uom_qty', 'product_uom_id', 'product_id'}).intersection(vals) and any(self.mapped('ceramic_controlled')):
+            self._authorize_requirements()
         if set(VALUES).intersection(vals):
             self._authorize_requirements()
             if any(line.ceramic_requirement_id for line in self):

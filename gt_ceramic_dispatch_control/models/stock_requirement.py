@@ -41,7 +41,8 @@ class StockMove(models.Model):
 
     def _compute_ceramic_summary(self):
         requirements = self.ceramic_requirement_id
-        requirements.check_access('read')
+        if requirements:
+            requirements.check_access('read')
         lines = self.env['stock.move.line'].search([
             ('move_id.sale_line_id', 'in', requirements.sale_line_id.ids), ('company_id', 'in', requirements.company_id.ids),
             ('state', '=', 'done'), ('location_dest_id.usage', '=', 'customer'),

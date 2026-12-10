@@ -427,6 +427,7 @@ class TestPhase2(CeramicCase):
         line = line.with_user(self.auditor)
         self.assertEqual(line.ceramic_requirement_id.revision, 1)
         self.reject(lambda: line.write({'ceramic_notes': 'Changed'}), AccessError)
+        self.reject(lambda: line.write({'product_uom_qty': 12}), AccessError)
         self.reject(lambda: line.ceramic_requirement_id.write({'ceramic_notes': 'Changed'}), AccessError)
 
     def test_p2_t55_company_history(self):
@@ -490,3 +491,107 @@ class TestPhase2(CeramicCase):
         self.assertTrue(field.required)
         self.assertIn('company_id', self.env['sale.order.line']._fields['ceramic_shade_id'].domain)
         self.assertTrue(self.env.ref('gt_ceramic_dispatch_control.menu_requirements').action)
+
+    def test_revision_keeps_reservations_and_reports_mismatch(self):
+        self.add_stock(quantity=12)
+        line = self.confirmed()
+        line.move_ids._action_assign()
+        before = line.move_ids.move_line_ids.read(['lot_id', 'quantity'])
+        shade = self.other_shade()
+        self.revise(line, ceramic_shade_id=shade.id).action_apply()
+        self.assertEqual(before, line.move_ids.move_line_ids.read(['lot_id', 'quantity']))
+        self.assertEqual(line.ceramic_requirement_id.evaluate_lot(self.lot)['reason_code'], 'SHADE_MISMATCH')
+
+    def test_snapshot_survives_product_name_change(self):
+        line = self.confirmed()
+        data = json.loads(line.ceramic_snapshot)
+        self.product.write({'name': 'New Display Name', 'default_code': 'NEW-REF'})
+        self.assertEqual(json.loads(line.ceramic_snapshot), data)
+        self.assertEqual(data['product_name'], 'Ceramic Test Tile')
+
+    def test_archived_selection_and_historical_reference(self):
+        line = self.confirmed(ceramic_shade_id=self.shade.id)
+        self.shade.active = False
+        line.write({'product_uom_qty': 12})
+        self.assertEqual(line.ceramic_requirement_id.ceramic_shade_id, self.shade)
+        self.reject(lambda: self.sale(ceramic_shade_id=self.shade.id))
+
+    def test_box_mode_and_raw_defaults(self):
+        product = self.env['product.product'].create({'name': 'Box Mode', 'tracking': 'lot', 'is_storable': True})
+        self.make_profile(product_id=product.id, stock_mode='box', loose_pieces_allowed=False)
+        self.reject(lambda: self.sale(product_id=product.id, product_uom_qty=1.5))
+        order = self.env['sale.order'].create({'partner_id': self.partner.id})
+        self.reject(lambda: self.env['sale.order.line'].with_context(default_product_id=self.product.id,
+            default_order_id=order.id, default_product_uom_qty='4.0000000000000000001').create({}))
+
+    def test_owned_and_external_stock_excluded(self):
+        owner = self.env['res.partner'].create({'name': 'Consignment Owner'})
+        self.env['stock.quant']._update_available_quantity(self.product, self.warehouse.lot_stock_id, 12, lot_id=self.lot, owner_id=owner)
+        self.env['stock.quant']._update_available_quantity(self.product, self.env.ref('stock.stock_location_customers'), 20, lot_id=self.lot)
+        self.assertEqual(self.planning(self.sale())._availability(), [])
+
+    def test_summary_quantities_and_packaging(self):
+        line = self.confirmed()
+        self.returned(self.deliver(line), qty=2)
+        moves = line.move_ids
+        outbound = moves.filtered(lambda m: m.ceramic_outbound and m.state != 'done')
+        summary = outbound.ceramic_summary
+        self.assertEqual((summary['gross_delivered'], summary['returned'], summary['net_delivered']), (4, 2, 2))
+        self.assertEqual(summary['remaining'], 6)
+        self.assertEqual(outbound.ceramic_full_boxes, 1)
+        self.assertAlmostEqual(outbound.ceramic_area_sqm, 1.44)
+
+    def test_operator_and_auditor_views(self):
+        self.operator.write({'group_ids': [Command.link(self.env.ref('stock.group_stock_user').id)]})
+        line = self.confirmed()
+        move = line.move_ids.with_user(self.operator)
+        self.assertEqual(move.ceramic_summary['ordered'], 8)
+        action = move.action_ceramic_availability()
+        wizard = self.env['gt.ceramic.planning'].with_user(self.operator).with_context(**action['context']).create({})
+        wizard.action_refresh()
+        for user in (self.operator, self.auditor, self.inspector, self.dispatch_manager, self.manager):
+            view = self.env['stock.picking'].with_user(user).get_view(self.env.ref('stock.view_picking_form').id, 'form')
+            self.assertIn('Ceramic Requirements', view['arch'])
+
+    def test_real_other_company_configuration(self):
+        self.manager.write({'company_ids': [Command.link(self.other_company.id)]})
+        profile = self.make_profile(company_id=self.other_company.id, length_mm=300)
+        partner = self.env['res.partner'].create({'name': 'Company B Customer'})
+        order = self.env['sale.order'].with_company(self.other_company).create({'partner_id': partner.id, 'company_id': self.other_company.id})
+        line = self.env['sale.order.line'].create({'order_id': order.id, 'product_id': self.product.id, 'product_uom_qty': 8})
+        self.assertEqual(line.ceramic_profile_id, profile)
+        self.assertNotEqual(line.ceramic_profile_id, self.profile)
+
+    def test_two_step_route_propagation(self):
+        self.warehouse.delivery_steps = 'pick_ship'
+        line = self.confirmed()
+        self.assertGreaterEqual(len(line.move_ids), 2)
+        self.assertEqual(line.move_ids.ceramic_requirement_id, line.ceramic_requirement_id)
+        self.assertTrue(line.move_ids.filtered(lambda m: not m.ceramic_outbound))
+
+    def test_company_and_move_reference_tampering(self):
+        line = self.confirmed()
+        self.reject(lambda: line.order_id.write({'company_id': self.other_company.id}))
+        self.reject(lambda: line.move_ids.with_context(ceramic_revision=True).write({'ceramic_requirement_id': False}))
+        other = self.confirmed()
+        self.reject(lambda: self.planning(line, move_id=other.move_ids.id).action_refresh())
+
+    def test_actual_sales_user_confirmation_and_revision(self):
+        line = self.sale()
+        line = line.with_user(self.sales)
+        line.order_id.action_confirm()
+        wizard = self.env['gt.ceramic.revision.wizard'].with_user(self.sales).create(dict(
+            line._requirement_values(), sale_line_id=line.id, reason='Authorized user revision', ceramic_notes='Updated by salesman'))
+        wizard.action_apply()
+        self.assertEqual(line.ceramic_requirement_id.revision, 2)
+
+    def test_nonceramic_without_ceramic_groups(self):
+        user = self.env['res.users'].create({'name': 'Ordinary Sales User', 'login': 'p2_ordinary',
+            'company_id': self.company.id, 'company_ids': [Command.set(self.company.ids)],
+            'group_ids': [Command.set([self.env.ref('sales_team.group_sale_salesman').id])]})
+        product = self.env['product.product'].create({'name': 'Ordinary Product', 'is_storable': True})
+        order = self.env['sale.order'].with_user(user).create({'partner_id': self.partner.id, 'user_id': user.id})
+        line = self.env['sale.order.line'].with_user(user).create({'order_id': order.id, 'product_id': product.id, 'product_uom_qty': 2.5})
+        order.action_confirm()
+        self.assertFalse(line.ceramic_controlled)
+        self.assertFalse(line.move_ids.ceramic_summary)
