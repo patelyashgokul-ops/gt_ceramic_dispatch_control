@@ -271,7 +271,25 @@ class Pallet(models.Model):
             if not vals['identifier']:
                 raise ValidationError(_('A real physical pallet identifier is required.'))
             cleaned.append(vals)
+        self._check_duplicate_values(cleaned)
         return super().create(cleaned)
+
+    def _check_duplicate_values(self, vals_list, excluded=()):
+        dispatches = self.env['gt.ceramic.dispatch'].browse([v['dispatch_id'] for v in vals_list])
+        dispatches._lock()
+        # Query once for a batch. Never expose the conflicting picking/customer.
+        existing = self.sudo().search([('company_id', 'in', dispatches.company_id.ids), ('id', 'not in', list(excluded)),
+            '|', ('identifier', 'in', [v['identifier'] for v in vals_list]),
+            ('package_id', 'in', [v.get('package_id') for v in vals_list if v.get('package_id')])])
+        claims = [(p.dispatch_id.id, p.company_id.id, p.identifier, p.package_id.id, p.active_claim) for p in existing]
+        companies = {d.id: d.company_id.id for d in dispatches}
+        for vals in vals_list:
+            dispatch_id, identifier, package = vals['dispatch_id'], vals['identifier'], vals.get('package_id')
+            company = companies[dispatch_id]
+            for did, cid, ident, pkg, active in claims:
+                if (did == dispatch_id or (cid == company and active)) and (identifier == ident or (package and package == pkg)):
+                    raise ValidationError(_('Duplicate pallet/package identity or conflicting current physical pallet claim.'))
+            claims.append((dispatch_id, company, identifier, package, True))
 
     def write(self, vals):
         if 'active_claim' in vals:
@@ -281,6 +299,9 @@ class Pallet(models.Model):
             vals['identifier'] = (vals['identifier'] or '').strip().upper()
             if not vals['identifier']:
                 raise ValidationError(_('Physical pallet identifier is required.'))
+        self._editing()
+        self._check_duplicate_values([{'dispatch_id': p.dispatch_id.id, 'identifier': vals.get('identifier', p.identifier),
+                                      'package_id': vals.get('package_id', p.package_id.id)} for p in self], excluded=self.ids)
         return super().write(vals)
 
     @api.constrains('package_id', 'dispatch_id', 'package_role')

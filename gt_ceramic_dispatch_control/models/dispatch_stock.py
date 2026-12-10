@@ -46,6 +46,7 @@ class Picking(models.Model):
         moves = self.move_ids.sorted('id')
         metadata = self.env['gt.ceramic.lot.profile'].with_context(active_test=False).search([
             ('company_id', '=', self.company_id.id), ('lot_id', 'in', moves.move_line_ids.lot_id.ids)])
+        packages = moves.move_line_ids.package_id | moves.move_line_ids.result_package_id
         return {'company': self.company_id.id, 'destination': self.location_dest_id.id,
                 'source': self.location_id.id, 'state': self.state, 'partner': self.partner_id.id,
                 'moves': [{'id': m.id, 'product': m.product_id.id, 'uom': m.uom_id.id,
@@ -57,7 +58,12 @@ class Picking(models.Model):
                         'destination': ml.location_dest_id.id, 'owner': ml.owner_id.id}
                         for ml in m.move_line_ids.sorted('id')]} for m in moves],
                 'metadata': [{'lot': r.lot_id.id, 'shade': r.shade_id.code, 'calibre': r.calibre_id.code,
-                              'batch': r.production_batch, 'active': r.active} for r in metadata.sorted('id')]}
+                              'batch': r.production_batch, 'active': r.active,
+                              'shade_active': r.shade_id.active, 'calibre_active': r.calibre_id.active} for r in metadata.sorted('id')],
+                'packages': [{'id': p.id, 'identifier': p.name, 'company': p.company_id.id,
+                    'parent': p.parent_package_id.id, 'children': sorted(p.child_package_ids.ids),
+                    'destination_container': p.package_dest_id.id, 'destination_children': sorted(p.child_package_dest_ids.ids)}
+                    for p in packages.sorted('id')]}
 
     def _ceramic_prepare(self, previous=None):
         self.ensure_one()
@@ -164,10 +170,13 @@ class MoveLine(models.Model):
         docs = self.env['gt.ceramic.dispatch'].sudo().search([('picking_id', 'in', ids), ('is_current', '=', True)])
         if docs:
             docs._lock()
+        return docs
 
     @api.model_create_multi
     def create(self, vals_list):
-        self._ceramic_lock_pickings([v['picking_id'] for v in vals_list if v.get('picking_id')])
+        move_ids = [v['move_id'] for v in vals_list if v.get('move_id')]
+        picking_ids = self.env['stock.move'].sudo().browse(move_ids).picking_id.ids
+        self._ceramic_lock_pickings([v['picking_id'] for v in vals_list if v.get('picking_id')] + picking_ids)
         return super().create(vals_list)
 
     def write(self, vals):
@@ -180,6 +189,36 @@ class MoveLine(models.Model):
     def unlink(self):
         self._ceramic_lock_pickings()
         return super().unlink()
+
+
+class Move(models.Model):
+    _inherit = 'stock.move'
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        MoveLine._ceramic_lock_pickings(self, [v['picking_id'] for v in vals_list if v.get('picking_id')])
+        return super().create(vals_list)
+
+    def write(self, vals):
+        if set(vals) & {'picking_id', 'product_id', 'uom_id', 'quantity', 'picked', 'product_uom_qty',
+                        'location_id', 'location_dest_id', 'ceramic_requirement_id', 'move_line_ids', 'state'}:
+            MoveLine._ceramic_lock_pickings(self, [vals['picking_id']] if vals.get('picking_id') else [])
+        return super().write(vals)
+
+    def unlink(self):
+        MoveLine._ceramic_lock_pickings(self)
+        return super().unlink()
+
+
+class Package(models.Model):
+    _inherit = 'stock.package'
+
+    def write(self, vals):
+        if set(vals) & {'name', 'company_id', 'parent_package_id', 'child_package_ids', 'package_dest_id', 'child_package_dest_ids'}:
+            pallets = self.env['gt.ceramic.dispatch.pallet'].sudo().search([('package_id', 'in', self.ids), ('active_claim', '=', True)])
+            if pallets:
+                lock_companies(self.env, pallets.company_id.ids)
+        return super().write(vals)
 
 
 class Attachment(models.Model):

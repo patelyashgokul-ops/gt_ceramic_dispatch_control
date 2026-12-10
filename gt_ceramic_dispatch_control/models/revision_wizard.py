@@ -48,6 +48,9 @@ class RevisionWizard(models.TransientModel):
         line = self.sale_line_id
         line._authorize_requirements()
         with self.env.cr.savepoint():
+            # Serialize requirement propagation against physical inspection.
+            from .dispatch import lock_companies
+            lock_companies(self.env, line.company_id.ids)
             line._lock_requirement()
             old = line.ceramic_requirement_id
             if not old or old != self.expected_requirement_id:

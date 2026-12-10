@@ -6,6 +6,7 @@ from psycopg2 import IntegrityError
 from odoo import Command
 from odoo.exceptions import AccessError, ValidationError, UserError
 from odoo.tests import tagged
+from odoo.tools import mute_logger
 from .common import CeramicCase
 
 
@@ -542,6 +543,7 @@ class TestPhase3(CeramicCase):
         obs = self.observe(doc, raw_lot='UNKNOWN', lot_id=False)
         self.assertEqual(obs.raw_lot, 'UNKNOWN')
 
+    @mute_logger('odoo.sql_db')
     def test_p3_t72_current_constraint(self):
         doc = self.document()
         self.env.flush_all()
