@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_dispatch_list" model="ir.ui.view">
+        <field name="name">gt.ceramic.dispatch.list</field><field name="model">gt.ceramic.dispatch</field>
+        <field name="arch" type="xml">
+            <list create="0" delete="0" decoration-info="state == 'awaiting_inspection'" decoration-danger="state == 'discrepancy_found'" decoration-success="state == 'verified'" decoration-warning="state == 'stale'" decoration-muted="state in ('cancelled', 'superseded')">
+                <field name="name"/><field name="picking_id"/><field name="partner_id"/><field name="revision"/><field name="operator_id"/><field name="inspector_id"/><field name="actual_pallet_count"/><field name="state" widget="badge"/><field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_dispatch_search" model="ir.ui.view">
+        <field name="name">gt.ceramic.dispatch.search</field><field name="model">gt.ceramic.dispatch</field>
+        <field name="arch" type="xml"><search>
+            <field name="name"/><field name="picking_id"/><field name="partner_id"/><field name="inspector_id"/>
+            <filter name="current" string="Current Revisions" domain="[('is_current', '=', True)]"/>
+            <filter name="inspection" string="Awaiting Inspection" domain="[('state', '=', 'awaiting_inspection')]"/>
+            <filter name="discrepancies" string="Discrepancies" domain="[('state', 'in', ['discrepancy_found', 'stale'])]"/>
+            <filter name="my_inspections" string="Assigned to Me" domain="[('inspector_id', '=', uid)]"/>
+            <group><filter name="by_state" string="State" context="{'group_by': 'state'}"/><filter name="by_company" string="Company" context="{'group_by': 'company_id'}"/></group>
+        </search></field>
+    </record>
+    <record id="view_dispatch_form" model="ir.ui.view">
+        <field name="name">gt.ceramic.dispatch.form</field><field name="model">gt.ceramic.dispatch</field>
+        <field name="arch" type="xml"><form create="0" delete="0">
+            <header>
+                <button name="action_start" type="object" string="Start Preparation" class="btn-primary" invisible="state != 'draft'" groups="gt_ceramic_dispatch_control.group_warehouse_operator"/>
+                <button name="action_submit" type="object" string="Submit for Inspection" class="btn-primary" invisible="state != 'preparing'" groups="gt_ceramic_dispatch_control.group_warehouse_operator"/>
+                <button name="action_inspect" type="object" string="Record Inspection Outcome" invisible="state != 'awaiting_inspection'" groups="gt_ceramic_dispatch_control.group_dispatch_inspector"/>
+                <button name="action_verify" type="object" string="Complete Physical Verification" class="btn-primary" invisible="state != 'awaiting_inspection'" groups="gt_ceramic_dispatch_control.group_dispatch_inspector"/>
+                <button name="action_refresh" type="object" string="Check Freshness"/>
+                <button name="action_replace" type="object" string="Create Correction Revision" invisible="state not in ('verified', 'stale', 'discrepancy_found')" groups="gt_ceramic_dispatch_control.group_dispatch_manager"/>
+                <button name="action_cancel" type="object" string="Cancel Verification" invisible="state in ('superseded', 'cancelled')" groups="gt_ceramic_dispatch_control.group_dispatch_manager"/>
+                <field name="state" widget="statusbar" statusbar_visible="draft,preparing,awaiting_inspection,verified"/>
+            </header>
+            <sheet>
+                <h1><field name="name"/></h1>
+                <div class="alert alert-info" role="status">Physical verification records human inspection. It does not complete the Delivery Order or grant final dispatch authorization.</div>
+                <group string="Delivery Information"><group><field name="picking_id"/><field name="partner_id"/><field name="shipping_id"/><field name="warehouse_id"/><field name="location_id"/></group><group><field name="company_id"/><field name="operator_id"/><field name="inspector_id" readonly="state not in ('draft', 'preparing')"/><field name="require_pallets" readonly="state not in ('draft', 'preparing')"/><field name="actual_pallet_count"/></group></group>
+                <notebook>
+                    <page string="Customer Requirements"><field name="sale_ids" widget="many2many_tags"/><field name="line_ids" readonly="1"><list><field name="product_id"/><field name="requirement_id"/><field name="lot_id"/><field name="shade"/><field name="calibre"/><field name="batch"/></list></field></page>
+                    <page string="Prepared Quantities"><field name="line_ids" readonly="1"><list><field name="move_id"/><field name="move_line_ids" widget="many2many_tags"/><field name="product_id"/><field name="lot_id"/><field name="quantity"/><field name="boxes"/><field name="loose"/><field name="area_sqm"/><field name="area_sqft"/><field name="estimated_pallets"/><field name="observed_quantity"/><field name="difference"/><field name="reconciliation"/></list></field></page>
+                    <page string="Physical Observations"><field name="observation_ids" readonly="state not in ('draft', 'preparing')" context="{'default_dispatch_id': id}"><list><field name="product_id"/><field name="lot_id"/><field name="shade"/><field name="calibre"/><field name="batch"/><field name="pallet_id"/><field name="boxes"/><field name="loose"/><field name="quantity"/><field name="area_sqm"/><field name="recorded_by"/></list></field></page>
+                    <page string="Pallets"><field name="pallet_ids" readonly="state not in ('draft', 'preparing')" context="{'default_dispatch_id': id}"><list><field name="identifier"/><field name="package_id"/><field name="package_role"/><field name="barcode"/><field name="inspection_status"/><field name="contents"/></list></field><field name="totals"/></page>
+                    <page string="Loading Checklist"><field name="checklist_ids" readonly="state != 'awaiting_inspection'"><list editable="bottom" create="0" delete="0"><field name="name" readonly="1"/><field name="critical" readonly="1"/><field name="result"/><field name="reason"/><field name="checked_by"/><field name="checked_at"/></list></field></page>
+                    <page string="Inspector Review"><field name="observation_ids" context="{'form_view_ref': 'gt_ceramic_dispatch_control.view_dispatch_observation_form'}"><list create="0" delete="0"><field name="product_id"/><field name="lot_id"/><field name="boxes"/><field name="loose"/><field name="inspector_boxes"/><field name="inspector_loose"/><field name="reviewed_by"/><field name="reviewed_at"/></list></field><field name="verified_at"/><field name="verified_by"/></page>
+                    <page string="Reconciliation Results"><field name="results"/></page>
+                    <page string="Evidence"><field name="notes" readonly="state not in ('draft', 'preparing')"/><div class="text-muted">Add private inspection evidence using the chatter attachments before submission. Submitted evidence remains protected.</div></page>
+                    <page string="Verification History"><group><field name="revision"/><field name="previous_id"/><field name="is_current"/><field name="prepared_at"/><field name="submitted_by"/><field name="submitted_at"/><field name="planned_fingerprint"/><field name="physical_fingerprint"/><field name="reason"/></group><field name="transition_history"/><field name="snapshot_ids" readonly="1"/></page>
+                </notebook>
+            </sheet><chatter/>
+        </form></field>
+    </record>
+    <record id="view_dispatch_observation_form" model="ir.ui.view">
+        <field name="name">gt.ceramic.dispatch.observation.form</field><field name="model">gt.ceramic.dispatch.observation</field>
+        <field name="arch" type="xml"><form><header><button name="action_confirm_recount" type="object" string="Confirm Independent Recount" groups="gt_ceramic_dispatch_control.group_dispatch_inspector" invisible="reviewed_by"/></header><sheet>
+            <group><field name="dispatch_id" readonly="id"/><field name="company_id" readonly="1"/><field name="line_id"/><field name="product_id"/><field name="lot_id"/><field name="raw_product"/><field name="raw_lot"/></group>
+            <group string="Operator Physical Observation"><field name="shade"/><field name="calibre"/><field name="batch"/><field name="pallet_id"/><field name="boxes"/><field name="loose"/><field name="quantity"/><field name="area_sqm"/><field name="area_sqft"/><field name="recorded_by"/><field name="recorded_at"/><field name="notes"/><field name="evidence_id"/></group>
+            <group string="Independent Inspector Recount" groups="gt_ceramic_dispatch_control.group_dispatch_inspector"><field name="inspector_product_id"/><field name="inspector_lot_id"/><field name="inspector_boxes"/><field name="inspector_loose"/><field name="inspector_shade"/><field name="inspector_calibre"/><field name="inspector_batch"/><field name="inspection_notes"/><field name="reviewed_by"/><field name="reviewed_at"/></group>
+        </sheet></form></field>
+    </record>
+    <record id="view_dispatch_pallet_list" model="ir.ui.view"><field name="name">gt.ceramic.dispatch.pallet.list</field><field name="model">gt.ceramic.dispatch.pallet</field><field name="arch" type="xml"><list><field name="identifier"/><field name="dispatch_id"/><field name="package_id"/><field name="package_role"/><field name="contents"/><field name="inspection_status"/><field name="active_claim"/><field name="company_id"/></list></field></record>
+    <record id="view_dispatch_pallet_form" model="ir.ui.view"><field name="name">gt.ceramic.dispatch.pallet.form</field><field name="model">gt.ceramic.dispatch.pallet</field><field name="arch" type="xml"><form><sheet><group><field name="dispatch_id" readonly="id"/><field name="company_id"/><field name="identifier"/><field name="package_id"/><field name="package_role"/><field name="barcode"/><field name="sequence"/><field name="pallet_type"/><field name="notes"/><field name="contents"/><field name="inspection_status"/></group><field name="observation_ids" readonly="1"/></sheet></form></field></record>
+    <record id="action_dispatch" model="ir.actions.act_window"><field name="name">Dispatch Verification</field><field name="res_model">gt.ceramic.dispatch</field><field name="view_mode">list,form</field><field name="context">{'search_default_current': 1}</field></record>
+    <record id="action_dispatch_inspection" model="ir.actions.act_window"><field name="name">Inspection Queue</field><field name="res_model">gt.ceramic.dispatch</field><field name="view_mode">list,form</field><field name="domain">[('state', '=', 'awaiting_inspection')]</field></record>
+    <record id="action_dispatch_discrepancies" model="ir.actions.act_window"><field name="name">Verification Discrepancies</field><field name="res_model">gt.ceramic.dispatch</field><field name="view_mode">list,form</field><field name="domain">[('state', 'in', ['discrepancy_found', 'stale'])]</field></record>
+    <record id="action_dispatch_revisions" model="ir.actions.act_window"><field name="name">Verification Revisions</field><field name="res_model">gt.ceramic.dispatch</field><field name="view_mode">list,form</field></record>
+    <record id="action_dispatch_pallets" model="ir.actions.act_window"><field name="name">Physical Pallets</field><field name="res_model">gt.ceramic.dispatch.pallet</field><field name="view_mode">list,form</field></record>
+    <menuitem id="menu_dispatch" name="Dispatch Verification" parent="menu_operations" action="action_dispatch" sequence="30"/>
+    <menuitem id="menu_dispatch_pallets" name="Physical Pallets" parent="menu_operations" action="action_dispatch_pallets" sequence="40"/>
+    <menuitem id="menu_dispatch_inspection" name="Inspection Queue" parent="menu_operations" action="action_dispatch_inspection" sequence="50"/>
+    <menuitem id="menu_dispatch_discrepancies" name="Verification Discrepancies" parent="menu_operations" action="action_dispatch_discrepancies" sequence="60"/>
+    <menuitem id="menu_verification_history" name="History" parent="menu_ceramic_root" sequence="20"/>
+    <menuitem id="menu_dispatch_revisions" name="Verification Revisions" parent="menu_verification_history" action="action_dispatch_revisions"/>
+    <record id="view_picking_dispatch" model="ir.ui.view"><field name="name">stock.picking.ceramic.dispatch</field><field name="model">stock.picking</field><field name="inherit_id" ref="stock.view_picking_form"/><field name="arch" type="xml">
+        <xpath expr="//div[@name='button_box']" position="inside"><button name="action_ceramic_dispatches" type="object" class="oe_stat_button" icon="fa-check-square-o" string="Dispatch Inspections" groups="gt_ceramic_dispatch_control.group_reader"/></xpath>
+        <xpath expr="//header" position="inside"><button name="action_ceramic_prepare" type="object" string="Prepare Ceramic Inspection" groups="gt_ceramic_dispatch_control.group_warehouse_operator" invisible="state in ('done', 'cancel', 'draft') or picking_type_code != 'outgoing'"/></xpath>
+    </field></record>
+</odoo>
