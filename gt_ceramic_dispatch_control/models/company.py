@@ -13,6 +13,13 @@ class ResCompany(models.Model):
         ('specific_lot', 'Specific Lot'), ('mixed', 'Explicit Mixed Lots Allowed'),
     ], default='shade_calibre', required=True, string='Default Dispatch Matching Policy', help='Preference for later phases; Phase 1 does not enforce dispatch matching.')
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        if any(any(key.startswith('ceramic_') for key in vals) for vals in vals_list):
+            if not self.env.su and not self.env.user.has_group('gt_ceramic_dispatch_control.group_configuration_manager'):
+                raise AccessError(_('Only a Ceramic Configuration Manager may supply ceramic company preferences.'))
+        return super().create(vals_list)
+
     def write(self, vals):
         if any(key.startswith('ceramic_') for key in vals):
             if not self.env.su and (not self.env.user.has_group('gt_ceramic_dispatch_control.group_configuration_manager') or not set(self.ids).issubset(set(self.env.companies.ids))):

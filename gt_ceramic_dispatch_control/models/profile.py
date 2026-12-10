@@ -107,7 +107,7 @@ class CeramicProfile(models.Model):
         self.ensure_one()
         self.check_access('read')
         self._check_configuration()
-        value = number(quantity, _('Product quantity'))
+        value = number(quantity, _('Product quantity'), integer=True)
         unit = self.env['uom.uom'].browse(uom) if isinstance(uom, int) else (uom or self.uom_id)
         if unit != self.uom_id:
             raise ValidationError(_('Only the configured product base UoM is supported for ceramic normalization.'))

@@ -1,5 +1,6 @@
 # Copyright 2026 Golok Technology. License OPL-1.
 import math
+from decimal import Decimal, InvalidOperation
 
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, ValidationError
@@ -13,9 +14,15 @@ def number(value, label, *, positive=False, integer=False):
         raise ValidationError(_('%s must be a finite number.', label)) from None
     if not math.isfinite(numeric) or numeric < 0 or (positive and numeric == 0):
         raise ValidationError(_('%s must be finite and %s.', label, _('positive') if positive else _('non-negative')))
-    if integer and not numeric.is_integer():
-        raise ValidationError(_('%s must be a whole number; fractional physical quantities cannot be rounded.', label))
-    return int(numeric) if integer else numeric
+    if integer:
+        try:
+            exact = Decimal(str(value))
+        except InvalidOperation:
+            raise ValidationError(_('%s must be a whole number.', label)) from None
+        if exact != exact.to_integral_value():
+            raise ValidationError(_('%s must be a whole number; fractional physical quantities cannot be rounded.', label))
+        return int(exact)
+    return numeric
 
 
 class CeramicConfiguration(models.AbstractModel):

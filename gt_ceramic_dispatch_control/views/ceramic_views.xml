@@ -1,39 +1,284 @@
+<?xml version='1.0' encoding='utf-8'?>
 <odoo>
-<record id="view_profile_list" model="ir.ui.view"><field name="name">gt.ceramic.profile.list</field><field name="model">gt.ceramic.profile</field><field name="arch" type="xml"><list><field name="product_id"/><field name="company_id"/><field name="stock_mode"/><field name="pieces_per_box"/><field name="effective_area_box"/><field name="boxes_per_pallet"/></list></field></record>
-<record id="view_profile_form" model="ir.ui.view"><field name="name">gt.ceramic.profile.form</field><field name="model">gt.ceramic.profile</field><field name="arch" type="xml"><form><sheet><div class="alert alert-info">Pallet values describe full pallets of boxes. Estimated box-based pallet counts never represent actual physical pallets. Physical pallet reconciliation is deferred.</div><group string="Product and Stock Interpretation"><field name="product_id"/><field name="company_id"/><field name="active"/><field name="stock_mode"/><field name="uom_id"/><field name="loose_pieces_allowed"/></group><group string="Tile and Box Configuration"><field name="length_mm"/><field name="width_mm"/><field name="thickness_mm"/><field name="pieces_per_box"/><field name="printed_coverage"/><field name="boxes_per_pallet"/><field name="weight_per_box"/><field name="grade"/></group><group string="Calculated Coverage — Informational"><field name="nominal_area_piece"/><field name="nominal_area_box"/><field name="effective_area_box"/><field name="area_box_sqft"/><field name="pieces_per_pallet"/><field name="area_per_pallet"/></group><group string="Notes"><field name="notes"/></group></sheet></form></field></record>
-<record id="view_profile_search" model="ir.ui.view"><field name="name">gt.ceramic.profile.search</field><field name="model">gt.ceramic.profile</field><field name="arch" type="xml"><search><field name="product_id"/><filter name="archived" string="Archived" domain="[('active', '=', False)]"/><filter name="company" string="Company" context="{'group_by': 'company_id'}"/><filter name="stock_mode" string="Stock Interpretation" context="{'group_by': 'stock_mode'}"/><filter name="no_loose" string="Whole Boxes Only" domain="[('loose_pieces_allowed', '=', False)]"/></search></field></record>
-<record id="action_profile" model="ir.actions.act_window"><field name="name">Ceramic Products</field><field name="res_model">gt.ceramic.profile</field><field name="view_mode">list,form</field><field name="search_view_id" ref="view_profile_search"/></record>
-<record id="view_shade_list" model="ir.ui.view"><field name="name">gt.ceramic.shade.list</field><field name="model">gt.ceramic.shade</field><field name="arch" type="xml"><list><field name="code"/><field name="name"/><field name="company_id"/><field name="active"/></list></field></record>
-<record id="view_shade_form" model="ir.ui.view"><field name="name">gt.ceramic.shade.form</field><field name="model">gt.ceramic.shade</field><field name="arch" type="xml"><form><sheet><group string="Manufacturer Shade"><field name="code"/><field name="name"/><field name="company_id"/><field name="active"/><field name="description"/></group></sheet></form></field></record>
-<record id="view_shade_search" model="ir.ui.view"><field name="name">gt.ceramic.shade.search</field><field name="model">gt.ceramic.shade</field><field name="arch" type="xml"><search><field name="code"/><field name="name"/><filter name="archived" string="Archived" domain="[('active', '=', False)]"/><filter name="company" string="Company" context="{'group_by': 'company_id'}"/></search></field></record>
-<record id="action_shade" model="ir.actions.act_window"><field name="name">Shades</field><field name="res_model">gt.ceramic.shade</field><field name="view_mode">list,form</field><field name="search_view_id" ref="view_shade_search"/></record>
-<record id="view_calibre_list" model="ir.ui.view"><field name="name">gt.ceramic.calibre.list</field><field name="model">gt.ceramic.calibre</field><field name="arch" type="xml"><list><field name="code"/><field name="name"/><field name="company_id"/><field name="actual_length_mm"/><field name="actual_width_mm"/><field name="active"/></list></field></record>
-<record id="view_calibre_form" model="ir.ui.view"><field name="name">gt.ceramic.calibre.form</field><field name="model">gt.ceramic.calibre</field><field name="arch" type="xml"><form><sheet><group string="Manufacturer Calibre"><field name="code"/><field name="name"/><field name="company_id"/><field name="active"/><field name="actual_length_mm"/><field name="actual_width_mm"/><field name="description"/></group></sheet></form></field></record>
-<record id="view_calibre_search" model="ir.ui.view"><field name="name">gt.ceramic.calibre.search</field><field name="model">gt.ceramic.calibre</field><field name="arch" type="xml"><search><field name="code"/><field name="name"/><filter name="archived" string="Archived" domain="[('active', '=', False)]"/><filter name="company" string="Company" context="{'group_by': 'company_id'}"/></search></field></record>
-<record id="action_calibre" model="ir.actions.act_window"><field name="name">Calibres</field><field name="res_model">gt.ceramic.calibre</field><field name="view_mode">list,form</field><field name="search_view_id" ref="view_calibre_search"/></record>
-<record id="view_lot_profile_list" model="ir.ui.view"><field name="name">gt.ceramic.lot.profile.list</field><field name="model">gt.ceramic.lot.profile</field><field name="arch" type="xml"><list><field name="lot_id"/><field name="product_id"/><field name="company_id"/><field name="shade_id"/><field name="calibre_id"/><field name="production_batch"/><field name="metadata_complete"/></list></field></record>
-<record id="view_lot_profile_form" model="ir.ui.view"><field name="name">gt.ceramic.lot.profile.form</field><field name="model">gt.ceramic.lot.profile</field><field name="arch" type="xml"><form><sheet><group string="Standard Stock Lot"><field name="lot_id"/><field name="product_id"/><field name="company_id"/><field name="active"/><field name="metadata_complete"/></group><group string="Manufacturer Identity"><field name="shade_id"/><field name="calibre_id"/><field name="production_batch"/><field name="production_date"/><field name="production_line"/></group><group string="Notes"><field name="notes"/></group></sheet></form></field></record>
-<record id="view_lot_profile_search" model="ir.ui.view"><field name="name">gt.ceramic.lot.profile.search</field><field name="model">gt.ceramic.lot.profile</field><field name="arch" type="xml"><search><field name="lot_id"/><field name="product_id"/><field name="shade_id"/><field name="calibre_id"/><field name="production_batch"/><filter name="archived" string="Archived" domain="[('active', '=', False)]"/><filter name="company" string="Company" context="{'group_by': 'company_id'}"/><filter name="shade" string="Shade" context="{'group_by': 'shade_id'}"/><filter name="product" string="Product" context="{'group_by': 'product_id'}"/></search></field></record>
-<record id="action_lot_profile" model="ir.actions.act_window"><field name="name">Ceramic Lot Profiles</field><field name="res_model">gt.ceramic.lot.profile</field><field name="view_mode">list,form</field><field name="search_view_id" ref="view_lot_profile_search"/></record>
-<record id="view_company_settings_form" model="ir.ui.view"><field name="name">gt.ceramic.company.settings.form</field><field name="model">gt.ceramic.company.settings</field><field name="arch" type="xml"><form string="Ceramic Company Settings"><group><field name="company_id"/><field name="new_loose_pieces"/><field name="new_area_unit"/><field name="policy"/></group><div class="alert alert-info">Defaults apply to new configuration. Dispatch matching enforcement is deferred to later phases.</div><footer><button name="action_save" type="object" string="Save" class="btn-primary"/><button string="Cancel" special="cancel"/></footer></form></field></record>
-<record id="action_company_settings" model="ir.actions.act_window"><field name="name">Ceramic Settings</field><field name="res_model">gt.ceramic.company.settings</field><field name="view_mode">form</field><field name="target">new</field></record>
-<menuitem id="menu_ceramic_root" name="Ceramic Dispatch" sequence="35" groups="gt_ceramic_dispatch_control.group_reader"/><menuitem id="menu_configuration" name="Configuration" parent="menu_ceramic_root" sequence="10"/>
-<menuitem id="menu_profile" name="Ceramic Products" parent="menu_configuration" action="action_profile" sequence="10" groups="gt_ceramic_dispatch_control.group_reader"/>
-<menuitem id="menu_shade" name="Shades" parent="menu_configuration" action="action_shade" sequence="20" groups="gt_ceramic_dispatch_control.group_reader"/>
-<menuitem id="menu_calibre" name="Calibres" parent="menu_configuration" action="action_calibre" sequence="30" groups="gt_ceramic_dispatch_control.group_reader"/>
-<menuitem id="menu_lot_profile" name="Ceramic Lot Profiles" parent="menu_configuration" action="action_lot_profile" sequence="40" groups="gt_ceramic_dispatch_control.group_reader"/>
-<menuitem id="menu_company_settings" name="Settings" parent="menu_configuration" action="action_company_settings" sequence="50" groups="gt_ceramic_dispatch_control.group_configuration_manager"/>
-<record id="view_standard_lot_ceramic_metadata" model="ir.ui.view">
-    <field name="name">stock.lot.ceramic.metadata</field>
-    <field name="model">stock.lot</field>
-    <field name="inherit_id" ref="stock.view_production_lot_form"/>
-    <field name="arch" type="xml">
-        <xpath expr="//sheet" position="inside">
-            <group string="Ceramic Classification" groups="gt_ceramic_dispatch_control.group_reader">
-                <field name="ceramic_metadata_status"/>
-                <field name="ceramic_profile_ids" readonly="1"/>
-            </group>
-        </xpath>
-    </field>
-</record>
+    <record id="view_profile_list" model="ir.ui.view">
+        <field name="name">gt.ceramic.profile.list</field>
+        <field name="model">gt.ceramic.profile</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="product_id"/>
+                <field name="company_id"/>
+                <field name="stock_mode"/>
+                <field name="pieces_per_box"/>
+                <field name="effective_area_box"/>
+                <field name="boxes_per_pallet"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_profile_form" model="ir.ui.view">
+        <field name="name">gt.ceramic.profile.form</field>
+        <field name="model">gt.ceramic.profile</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="alert alert-info" role="status">Pallet values describe full pallets of boxes. Estimated box-based pallet counts never represent actual physical pallets. Physical pallet reconciliation is deferred.</div>
+                    <group string="Product and Stock Interpretation">
+                        <field name="product_id"/>
+                        <field name="company_id"/>
+                        <field name="active"/>
+                        <field name="stock_mode"/>
+                        <field name="uom_id"/>
+                        <field name="loose_pieces_allowed"/>
+                    </group>
+                    <group string="Tile and Box Configuration">
+                        <field name="length_mm"/>
+                        <field name="width_mm"/>
+                        <field name="thickness_mm"/>
+                        <field name="pieces_per_box"/>
+                        <field name="printed_coverage"/>
+                        <field name="boxes_per_pallet"/>
+                        <field name="weight_per_box"/>
+                        <field name="grade"/>
+                    </group>
+                    <group string="Calculated Coverage — Informational">
+                        <field name="nominal_area_piece"/>
+                        <field name="nominal_area_box"/>
+                        <field name="effective_area_box"/>
+                        <field name="area_box_sqft"/>
+                        <field name="pieces_per_pallet"/>
+                        <field name="area_per_pallet"/>
+                    </group>
+                    <group string="Notes">
+                        <field name="notes"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_profile_search" model="ir.ui.view">
+        <field name="name">gt.ceramic.profile.search</field>
+        <field name="model">gt.ceramic.profile</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="product_id"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <filter name="company" string="Company" context="{'group_by': 'company_id'}"/>
+                <filter name="stock_mode" string="Stock Interpretation" context="{'group_by': 'stock_mode'}"/>
+                <filter name="no_loose" string="Whole Boxes Only" domain="[('loose_pieces_allowed', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_profile" model="ir.actions.act_window">
+        <field name="name">Ceramic Products</field>
+        <field name="res_model">gt.ceramic.profile</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_profile_search"/>
+    </record>
+    <record id="view_shade_list" model="ir.ui.view">
+        <field name="name">gt.ceramic.shade.list</field>
+        <field name="model">gt.ceramic.shade</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="company_id"/>
+                <field name="active"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_shade_form" model="ir.ui.view">
+        <field name="name">gt.ceramic.shade.form</field>
+        <field name="model">gt.ceramic.shade</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group string="Manufacturer Shade">
+                        <field name="code"/>
+                        <field name="name"/>
+                        <field name="company_id"/>
+                        <field name="active"/>
+                        <field name="description"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_shade_search" model="ir.ui.view">
+        <field name="name">gt.ceramic.shade.search</field>
+        <field name="model">gt.ceramic.shade</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="code"/>
+                <field name="name"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <filter name="company" string="Company" context="{'group_by': 'company_id'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_shade" model="ir.actions.act_window">
+        <field name="name">Shades</field>
+        <field name="res_model">gt.ceramic.shade</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_shade_search"/>
+    </record>
+    <record id="view_calibre_list" model="ir.ui.view">
+        <field name="name">gt.ceramic.calibre.list</field>
+        <field name="model">gt.ceramic.calibre</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="company_id"/>
+                <field name="actual_length_mm"/>
+                <field name="actual_width_mm"/>
+                <field name="active"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_calibre_form" model="ir.ui.view">
+        <field name="name">gt.ceramic.calibre.form</field>
+        <field name="model">gt.ceramic.calibre</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group string="Manufacturer Calibre">
+                        <field name="code"/>
+                        <field name="name"/>
+                        <field name="company_id"/>
+                        <field name="active"/>
+                        <field name="actual_length_mm"/>
+                        <field name="actual_width_mm"/>
+                        <field name="description"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_calibre_search" model="ir.ui.view">
+        <field name="name">gt.ceramic.calibre.search</field>
+        <field name="model">gt.ceramic.calibre</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="code"/>
+                <field name="name"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <filter name="company" string="Company" context="{'group_by': 'company_id'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_calibre" model="ir.actions.act_window">
+        <field name="name">Calibres</field>
+        <field name="res_model">gt.ceramic.calibre</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_calibre_search"/>
+    </record>
+    <record id="view_lot_profile_list" model="ir.ui.view">
+        <field name="name">gt.ceramic.lot.profile.list</field>
+        <field name="model">gt.ceramic.lot.profile</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="lot_id"/>
+                <field name="product_id"/>
+                <field name="company_id"/>
+                <field name="shade_id"/>
+                <field name="calibre_id"/>
+                <field name="production_batch"/>
+                <field name="metadata_complete"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_lot_profile_form" model="ir.ui.view">
+        <field name="name">gt.ceramic.lot.profile.form</field>
+        <field name="model">gt.ceramic.lot.profile</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group string="Standard Stock Lot">
+                        <field name="lot_id"/>
+                        <field name="product_id"/>
+                        <field name="company_id"/>
+                        <field name="active"/>
+                        <field name="metadata_complete"/>
+                    </group>
+                    <group string="Manufacturer Identity">
+                        <field name="shade_id"/>
+                        <field name="calibre_id"/>
+                        <field name="production_batch"/>
+                        <field name="production_date"/>
+                        <field name="production_line"/>
+                    </group>
+                    <group string="Notes">
+                        <field name="notes"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_lot_profile_search" model="ir.ui.view">
+        <field name="name">gt.ceramic.lot.profile.search</field>
+        <field name="model">gt.ceramic.lot.profile</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="lot_id"/>
+                <field name="product_id"/>
+                <field name="shade_id"/>
+                <field name="calibre_id"/>
+                <field name="production_batch"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <filter name="company" string="Company" context="{'group_by': 'company_id'}"/>
+                <filter name="shade" string="Shade" context="{'group_by': 'shade_id'}"/>
+                <filter name="product" string="Product" context="{'group_by': 'product_id'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_lot_profile" model="ir.actions.act_window">
+        <field name="name">Ceramic Lot Profiles</field>
+        <field name="res_model">gt.ceramic.lot.profile</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_lot_profile_search"/>
+    </record>
+    <record id="view_company_settings_form" model="ir.ui.view">
+        <field name="name">gt.ceramic.company.settings.form</field>
+        <field name="model">gt.ceramic.company.settings</field>
+        <field name="arch" type="xml">
+            <form string="Ceramic Company Settings">
+                <group>
+                    <field name="company_id"/>
+                    <field name="new_loose_pieces"/>
+                    <field name="new_area_unit"/>
+                    <field name="policy"/>
+                </group>
+                <div class="alert alert-info" role="status">Defaults apply to new configuration. Dispatch matching enforcement is deferred to later phases.</div>
+                <footer>
+                    <button name="action_save" type="object" string="Save" class="btn-primary"/>
+                    <button string="Cancel" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_company_settings" model="ir.actions.act_window">
+        <field name="name">Ceramic Settings</field>
+        <field name="res_model">gt.ceramic.company.settings</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+    <menuitem id="menu_ceramic_root" name="Ceramic Dispatch" sequence="35" groups="gt_ceramic_dispatch_control.group_reader"/>
+    <menuitem id="menu_configuration" name="Configuration" parent="menu_ceramic_root" sequence="10"/>
+    <menuitem id="menu_profile" name="Ceramic Products" parent="menu_configuration" action="action_profile" sequence="10" groups="gt_ceramic_dispatch_control.group_reader"/>
+    <menuitem id="menu_shade" name="Shades" parent="menu_configuration" action="action_shade" sequence="20" groups="gt_ceramic_dispatch_control.group_reader"/>
+    <menuitem id="menu_calibre" name="Calibres" parent="menu_configuration" action="action_calibre" sequence="30" groups="gt_ceramic_dispatch_control.group_reader"/>
+    <menuitem id="menu_lot_profile" name="Ceramic Lot Profiles" parent="menu_configuration" action="action_lot_profile" sequence="40" groups="gt_ceramic_dispatch_control.group_reader"/>
+    <menuitem id="menu_company_settings" name="Settings" parent="menu_configuration" action="action_company_settings" sequence="50" groups="gt_ceramic_dispatch_control.group_configuration_manager"/>
+    <record id="view_standard_lot_ceramic_metadata" model="ir.ui.view">
+        <field name="name">stock.lot.ceramic.metadata</field>
+        <field name="model">stock.lot</field>
+        <field name="inherit_id" ref="stock.view_production_lot_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <group string="Ceramic Classification" groups="gt_ceramic_dispatch_control.group_reader">
+                    <field name="ceramic_metadata_status"/>
+                    <field name="ceramic_profile_ids" readonly="1"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
 </odoo>

@@ -1,29 +1,71 @@
 <?xml version='1.0' encoding='utf-8'?>
 <odoo>
-<record id="privilege_ceramic" model="res.groups.privilege"><field name="name">Ceramic Dispatch</field><field name="category_id" ref="base.module_category_supply_chain"/></record>
-<record id="group_reader" model="res.groups"><field name="name">Ceramic Configuration Reader</field>
-<field name="implied_ids" eval="[(4, ref('base.group_user'))]"/></record>
-<record id="group_sales_user" model="res.groups"><field name="name">Ceramic Sales User</field>
-<field name="privilege_id" ref="privilege_ceramic"/>
-<field name="implied_ids" eval="[(4, ref('group_reader'))]"/></record>
-<record id="group_warehouse_operator" model="res.groups"><field name="name">Ceramic Warehouse Operator</field>
-<field name="privilege_id" ref="privilege_ceramic"/>
-<field name="implied_ids" eval="[(4, ref('group_reader'))]"/></record>
-<record id="group_dispatch_inspector" model="res.groups"><field name="name">Ceramic Dispatch Inspector</field>
-<field name="privilege_id" ref="privilege_ceramic"/>
-<field name="implied_ids" eval="[(4, ref('group_reader'))]"/></record>
-<record id="group_dispatch_manager" model="res.groups"><field name="name">Ceramic Dispatch Manager</field>
-<field name="privilege_id" ref="privilege_ceramic"/>
-<field name="implied_ids" eval="[(4, ref('group_dispatch_inspector'))]"/></record>
-<record id="group_configuration_manager" model="res.groups"><field name="name">Ceramic Configuration Manager</field>
-<field name="privilege_id" ref="privilege_ceramic"/>
-<field name="implied_ids" eval="[(4, ref('group_reader'))]"/></record>
-<record id="group_auditor" model="res.groups"><field name="name">Ceramic Auditor</field>
-<field name="privilege_id" ref="privilege_ceramic"/>
-<field name="implied_ids" eval="[(4, ref('group_reader'))]"/></record>
-<record id="rule_profile_company" model="ir.access"><field name="name">Ceramic profile: allowed companies</field><field name="model_id" ref="model_gt_ceramic_profile"/><field name="domain">[('company_id', 'in', company_ids)]</field><field name="operation">crud</field></record>
-<record id="rule_shade_company" model="ir.access"><field name="name">Ceramic shade: allowed companies</field><field name="model_id" ref="model_gt_ceramic_shade"/><field name="domain">[('company_id', 'in', company_ids)]</field><field name="operation">crud</field></record>
-<record id="rule_calibre_company" model="ir.access"><field name="name">Ceramic calibre: allowed companies</field><field name="model_id" ref="model_gt_ceramic_calibre"/><field name="domain">[('company_id', 'in', company_ids)]</field><field name="operation">crud</field></record>
-<record id="rule_lot_profile_company" model="ir.access"><field name="name">Ceramic lot.profile: allowed companies</field><field name="model_id" ref="model_gt_ceramic_lot_profile"/><field name="domain">[('company_id', 'in', company_ids)]</field><field name="operation">crud</field></record>
-<record id="rule_company_settings_company" model="ir.access"><field name="name">Ceramic company.settings: allowed companies</field><field name="model_id" ref="model_gt_ceramic_company_settings"/><field name="domain">[('company_id', 'in', company_ids)]</field><field name="operation">crud</field></record>
+    <record id="privilege_ceramic" model="res.groups.privilege">
+        <field name="name">Ceramic Dispatch</field>
+        <field name="category_id" ref="base.module_category_supply_chain"/>
+    </record>
+    <record id="group_reader" model="res.groups">
+        <field name="name">Ceramic Configuration Reader</field>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+    <record id="group_sales_user" model="res.groups">
+        <field name="name">Ceramic Sales User</field>
+        <field name="privilege_id" ref="privilege_ceramic"/>
+        <field name="implied_ids" eval="[(4, ref('group_reader'))]"/>
+    </record>
+    <record id="group_warehouse_operator" model="res.groups">
+        <field name="name">Ceramic Warehouse Operator</field>
+        <field name="privilege_id" ref="privilege_ceramic"/>
+        <field name="implied_ids" eval="[(4, ref('group_reader'))]"/>
+    </record>
+    <record id="group_dispatch_inspector" model="res.groups">
+        <field name="name">Ceramic Dispatch Inspector</field>
+        <field name="privilege_id" ref="privilege_ceramic"/>
+        <field name="implied_ids" eval="[(4, ref('group_reader'))]"/>
+    </record>
+    <record id="group_dispatch_manager" model="res.groups">
+        <field name="name">Ceramic Dispatch Manager</field>
+        <field name="privilege_id" ref="privilege_ceramic"/>
+        <field name="implied_ids" eval="[(4, ref('group_dispatch_inspector'))]"/>
+    </record>
+    <record id="group_configuration_manager" model="res.groups">
+        <field name="name">Ceramic Configuration Manager</field>
+        <field name="privilege_id" ref="privilege_ceramic"/>
+        <field name="implied_ids" eval="[(4, ref('group_reader'))]"/>
+    </record>
+    <record id="group_auditor" model="res.groups">
+        <field name="name">Ceramic Auditor</field>
+        <field name="privilege_id" ref="privilege_ceramic"/>
+        <field name="implied_ids" eval="[(4, ref('group_reader'))]"/>
+    </record>
+    <record id="rule_profile_company" model="ir.access">
+        <field name="name">Ceramic profile: allowed companies</field>
+        <field name="model_id" ref="model_gt_ceramic_profile"/>
+        <field name="domain">[('company_id', 'in', company_ids)]</field>
+        <field name="operation">crud</field>
+    </record>
+    <record id="rule_shade_company" model="ir.access">
+        <field name="name">Ceramic shade: allowed companies</field>
+        <field name="model_id" ref="model_gt_ceramic_shade"/>
+        <field name="domain">[('company_id', 'in', company_ids)]</field>
+        <field name="operation">crud</field>
+    </record>
+    <record id="rule_calibre_company" model="ir.access">
+        <field name="name">Ceramic calibre: allowed companies</field>
+        <field name="model_id" ref="model_gt_ceramic_calibre"/>
+        <field name="domain">[('company_id', 'in', company_ids)]</field>
+        <field name="operation">crud</field>
+    </record>
+    <record id="rule_lot_profile_company" model="ir.access">
+        <field name="name">Ceramic lot.profile: allowed companies</field>
+        <field name="model_id" ref="model_gt_ceramic_lot_profile"/>
+        <field name="domain">[('company_id', 'in', company_ids)]</field>
+        <field name="operation">crud</field>
+    </record>
+    <record id="rule_company_settings_company" model="ir.access">
+        <field name="name">Ceramic company.settings: allowed companies</field>
+        <field name="model_id" ref="model_gt_ceramic_company_settings"/>
+        <field name="domain">[('company_id', 'in', company_ids)]</field>
+        <field name="operation">crud</field>
+    </record>
 </odoo>

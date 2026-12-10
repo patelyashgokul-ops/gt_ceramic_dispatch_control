@@ -89,7 +89,7 @@ class TestPhase1(CeramicCase):
         self.assert_rejected(lambda: self.profile.normalize_quantity(19))
 
     def test_p1_t14_fractional_pieces(self):
-        for qty in (1.2, 19.00000001, -1):
+        for qty in (1.2, 19.00000001, '19.00000000000000001', -1):
             self.assert_rejected(lambda: self.profile.normalize_quantity(qty))
 
     def test_p1_t15_pallet_remainders(self):
@@ -206,7 +206,9 @@ class TestPhase1(CeramicCase):
                 self.assert_rejected(lambda: rec.write({'active': False}), AccessError)
                 self.assert_rejected(lambda: rec.unlink(), AccessError)
         self.assert_rejected(lambda: self.env['gt.ceramic.shade'].with_user(self.manager).create({'company_id': self.other_company.id, 'code': 'DENIED', 'name': 'Denied'}), AccessError)
-        self.assert_rejected(lambda: self.shade.write({'company_id': self.other_company.id}))
+        self.assert_rejected(lambda: self.shade.write({'company_id': self.other_company.id}), AccessError)
+        self.manager.write({'company_ids': [Command.link(self.other_company.id)]})
+        self.assert_rejected(lambda: self.shade.with_context(allowed_company_ids=self.manager.company_ids.ids).write({'company_id': self.other_company.id}))
 
     def test_p1_t31_packaging_history(self):
         self.profile.write({'pieces_per_box': 5})  # permitted before usage
@@ -254,7 +256,7 @@ class TestPhase1(CeramicCase):
         source = self.env['stock.warehouse'].search([('company_id', '=', self.company.id)], limit=1).lot_stock_id
         destination = self.env.ref('stock.stock_location_customers')
         self.env['stock.quant']._update_available_quantity(ordinary, source, 10)
-        move = self.env['stock.move'].create({'name': 'Ordinary Dispatch', 'product_id': ordinary.id, 'product_uom_qty': 3,
+        move = self.env['stock.move'].create({'product_id': ordinary.id, 'product_uom_qty': 3,
                                              'uom_id': ordinary.uom_id.id, 'location_id': source.id,
                                              'location_dest_id': destination.id, 'company_id': self.company.id})
         move._action_confirm()
@@ -268,7 +270,7 @@ class TestPhase1(CeramicCase):
 
     def test_pending_and_completed_history(self):
         source = self.env['stock.warehouse'].search([('company_id', '=', self.company.id)], limit=1).lot_stock_id
-        move = self.env['stock.move'].create({'name': 'Pending Ceramic', 'product_id': self.product.id,
+        move = self.env['stock.move'].create({'product_id': self.product.id,
                                              'product_uom_qty': 4, 'uom_id': self.product.uom_id.id,
                                              'location_id': source.id, 'location_dest_id': self.env.ref('stock.stock_location_customers').id,
                                              'company_id': self.company.id})
@@ -297,6 +299,14 @@ class TestPhase1(CeramicCase):
         self.assertTrue(self.company.ceramic_default_loose_pieces)
         self.assertEqual(self.company.ceramic_display_area_unit, 'ft2')
         self.assertEqual(self.company.ceramic_matching_policy, 'single_lot')
+        defaults = wizard.default_get(['company_id', 'new_loose_pieces', 'new_area_unit', 'policy'])
+        self.assertTrue(defaults['new_loose_pieces'])
+        self.assertEqual(defaults['new_area_unit'], 'ft2')
+        self.assertEqual(defaults['policy'], 'single_lot')
+        wizard.new_loose_pieces = False
+        wizard._onchange_company()
+        self.assertTrue(wizard.new_loose_pieces)
+        self.assert_rejected(lambda: self.env['res.company'].with_user(self.operator).create({'name': 'Denied Company', 'ceramic_display_area_unit': 'ft2'}), AccessError)
         self.assert_rejected(lambda: wizard.with_user(self.auditor).action_save(), AccessError)
         wizard.company_id = self.other_company
         self.assert_rejected(lambda: wizard.action_save(), AccessError)
@@ -325,7 +335,8 @@ class TestPhase1(CeramicCase):
                 action = self.env.ref('gt_ceramic_dispatch_control.action_' + slug)
                 self.assertEqual(action.res_model, records._name)
                 self.assertEqual(action.view_mode, 'list,form')
-        lot_view = self.env['stock.lot'].with_user(self.operator).get_view(self.env.ref('stock.view_production_lot_form').id, 'form')
+        self.assert_rejected(lambda: self.env['stock.lot'].with_user(self.operator).get_view(self.env.ref('stock.view_production_lot_form').id, 'form'), AccessError)
+        lot_view = self.env['stock.lot'].with_user(self.stock_manager).get_view(self.env.ref('stock.view_production_lot_form').id, 'form')
         self.assertIn('ceramic_metadata_status', lot_view['arch'])
         root = self.env.ref('gt_ceramic_dispatch_control.menu_ceramic_root')
         self.assertTrue(root.active)
