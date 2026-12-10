@@ -93,7 +93,7 @@ class Picking(models.Model):
             'picking_id': self.id, 'partner_id': self.partner_id.commercial_partner_id.id, 'shipping_id': self.partner_id.id,
             'warehouse_id': self.picking_type_id.warehouse_id.id, 'location_id': self.location_id.id,
             'sale_ids': [Command.set(moves.sale_line_id.order_id.ids)], 'revision': latest.revision + 1 if latest else 1,
-            'previous_id': (previous or latest).id, 'operator_id': self.env.uid, 'prepared_at': fields.Datetime.now(),
+            'previous_id': (previous or latest).id, 'operator_id': previous.operator_id.id if previous else self.env.uid, 'prepared_at': fields.Datetime.now(),
             'planned_fingerprint': fingerprint(self._ceramic_plan_data()),
             'transition_history': [{'from': False, 'to': 'draft', 'actor': self.env.uid, 'at': str(fields.Datetime.now()),
                                     'reason': previous.reason if previous else 'Explicit delivery preparation'}]})

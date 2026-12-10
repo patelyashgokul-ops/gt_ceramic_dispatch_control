@@ -117,6 +117,8 @@ class Observation(models.Model):
     inspector_shade = fields.Char()
     inspector_calibre = fields.Char()
     inspector_batch = fields.Char()
+    inspector_product_id = fields.Many2one('product.product', check_company=True)
+    inspector_lot_id = fields.Many2one('stock.lot', check_company=True)
     inspection_notes = fields.Text()
     reviewed_by = fields.Many2one('res.users', readonly=True)
     reviewed_at = fields.Datetime(readonly=True)
@@ -179,7 +181,7 @@ class Observation(models.Model):
 
     def write(self, vals):
         if 'confirm_recount' in vals or any(k.startswith('inspector_') for k in vals) or 'inspection_notes' in vals:
-            allowed = {'confirm_recount', 'inspector_boxes', 'inspector_loose', 'inspector_shade', 'inspector_calibre', 'inspector_batch', 'inspection_notes'}
+            allowed = {'confirm_recount', 'inspector_boxes', 'inspector_loose', 'inspector_shade', 'inspector_calibre', 'inspector_batch', 'inspector_product_id', 'inspector_lot_id', 'inspection_notes'}
             if set(vals) - allowed:
                 raise AccessError(_('Operator evidence cannot be changed during recount.'))
             for rec in self:
@@ -193,8 +195,17 @@ class Observation(models.Model):
                     if key in values:
                         values[key] = number(self.env, values[key], key, integer=True)
                 if vals.get('confirm_recount'):
-                    if not {'inspector_boxes', 'inspector_loose', 'inspector_shade', 'inspector_calibre', 'inspector_batch'} <= set(vals):
+                    if not {'inspector_boxes', 'inspector_loose', 'inspector_shade', 'inspector_calibre', 'inspector_batch', 'inspector_product_id', 'inspector_lot_id'} <= set(vals):
                         raise ValidationError(_('Explicitly enter the independent counts and printed codes before confirming recount.'))
+                    product = self.env['product.product'].browse(vals['inspector_product_id'])
+                    lot = self.env['stock.lot'].browse(vals['inspector_lot_id'])
+                    product.check_access('read')
+                    lot.check_access('read')
+                    if not product or (product.company_id and product.company_id != rec.company_id) or (lot and (lot.product_id != product or lot.company_id != rec.company_id)):
+                        raise ValidationError(_('Inspector product/lot must belong to the dispatch company and each other.'))
+                    if product == rec.product_id and rec.line_id:
+                        rec._normalized({'boxes': values.get('inspector_boxes', rec.inspector_boxes),
+                                         'loose': values.get('inspector_loose', rec.inspector_loose)}, rec)
                     values.update(reviewed_by=self.env.uid, reviewed_at=fields.Datetime.now())
                 super(Detail, rec).write(values)
             return True
@@ -205,6 +216,13 @@ class Observation(models.Model):
             values = dict(vals)
             values.update(self._normalized(values, rec))
             super(Observation, rec).write(values)
+        return True
+
+    def action_confirm_recount(self):
+        for rec in self:
+            values = {key: rec[key].id if rec._fields[key].type == 'many2one' else rec[key] for key in (
+                'inspector_boxes', 'inspector_loose', 'inspector_shade', 'inspector_calibre', 'inspector_batch', 'inspector_product_id', 'inspector_lot_id')}
+            rec.write(dict(values, confirm_recount=True))
         return True
 
 
@@ -280,7 +298,7 @@ class Pallet(models.Model):
                 'pieces': sum(obs.mapped('total_pieces')), 'area_sqm': sum(obs.mapped('area_sqm')),
                 'line_count': len(obs), 'products': len(obs.product_id), 'lots': len(obs.lot_id),
                 'shades': len(set(obs.mapped('shade'))), 'calibres': len(set(obs.mapped('calibre')))}
-            rec.inspection_status = 'reviewed' if obs and all(obs.mapped('reviewed_by')) else 'pending'
+            rec.inspection_status = 'reviewed' if obs and len(obs.filtered('reviewed_by')) == len(obs) else 'pending'
 
 
 class Checklist(models.Model):
@@ -316,6 +334,9 @@ class Checklist(models.Model):
             result = vals.get('result', rec.result)
             if result == 'na' and (not rec.na_allowed or not (vals.get('reason', rec.reason) or '').strip()):
                 raise ValidationError(_('Not applicable requires an allowed item and an explanation.'))
+            if result == 'na' and ((rec.code == 'loose' and any(rec.dispatch_id.observation_ids.mapped('loose')))
+                    or (rec.code in ('pallets', 'contents') and (rec.dispatch_id.pallet_ids or rec.dispatch_id.require_pallets))):
+                raise ValidationError(_('This checklist item is relevant to the recorded shipment and cannot be Not applicable.'))
             if result == 'fail' and not (vals.get('reason', rec.reason) or '').strip():
                 raise ValidationError(_('A failed inspection item requires an explanation.'))
         return super(Detail, self).write(dict(vals, checked_by=self.env.uid, checked_at=fields.Datetime.now()))

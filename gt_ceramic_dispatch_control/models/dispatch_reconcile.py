@@ -14,8 +14,9 @@ class Reconciliation(models.AbstractModel):
         results = []
         timestamp = str(fields.Datetime.now())
 
-        def issue(code, record, expected=None, observed=None, explanation=None, requirement=None):
+        def issue(code, record, expected=None, observed=None, explanation=None, requirement=None, severity='error'):
             results.append({'code': code, 'explanation': explanation or code.replace('_', ' ').capitalize(),
+                'severity': severity,
                 'model': record._name, 'record_ids': record.ids, 'expected': expected, 'observed': observed,
                 'difference': observed - expected if isinstance(expected, (int, float)) and isinstance(observed, (int, float)) else None,
                 'requirement_id': requirement.id if requirement else False, 'at': timestamp})
@@ -55,7 +56,8 @@ class Reconciliation(models.AbstractModel):
                 issue('UNVERIFIED_OBSERVATION', observation)
             elif any(observation[a] != observation[b] for a, b in (
                 ('boxes', 'inspector_boxes'), ('loose', 'inspector_loose'), ('shade', 'inspector_shade'),
-                ('calibre', 'inspector_calibre'), ('batch', 'inspector_batch'))):
+                ('calibre', 'inspector_calibre'), ('batch', 'inspector_batch'),
+                ('product_id', 'inspector_product_id'), ('lot_id', 'inspector_lot_id'))):
                 issue('OPERATOR_INSPECTOR_DIFFERENCE', observation,
                     [observation.boxes, observation.loose, observation.shade, observation.calibre, observation.batch],
                     [observation.inspector_boxes, observation.inspector_loose, observation.inspector_shade, observation.inspector_calibre, observation.inspector_batch])
@@ -89,7 +91,7 @@ class Reconciliation(models.AbstractModel):
                 if len(capacities) == 1 and sum(contents.mapped('boxes')) > next(iter(capacities)):
                     issue('PALLET_CAPACITY_EXCEEDED', pallet, next(iter(capacities)), sum(contents.mapped('boxes')))
             elif len(contents.product_id) > 1:
-                issue('UNSUPPORTED_CONFIGURATION', pallet, explanation='Mixed-product pallet capacity requires an applicable trusted capacity rule; Phase 3 does not fabricate a universal capacity.')
+                issue('UNSUPPORTED_CONFIGURATION', pallet, explanation='Mixed-product pallet capacity requires an applicable trusted capacity rule; capacity is not evaluated.', severity='warning')
             if pallet.package_id:
                 package = pallet.package_id
                 if package.parent_package_id or package.child_package_ids or package.package_dest_id or package.child_package_dest_ids:

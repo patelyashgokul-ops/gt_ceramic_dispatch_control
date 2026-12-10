@@ -172,7 +172,7 @@ class Dispatch(models.Model):
             return False
         results = self.env['gt.ceramic.reconciliation']._reconcile(self)
         self._set({'results': results})
-        if results:
+        if any(r.get('severity', 'error') == 'error' for r in results):
             self._transition('discrepancy_found', 'Independent inspection found unresolved discrepancies')
             return False
         return True
@@ -186,7 +186,6 @@ class Dispatch(models.Model):
             data = self._snapshot_data()
             data.update({'verified_at': str(now), 'verified_by': self.env.uid})
             snapshot = self.env['gt.ceramic.verification.snapshot']
-            super(type(snapshot), snapshot) if False else None
             snapshot._create_snapshot(self, data)
             self._set({'verified_at': now, 'verified_by': self.env.uid,
                        'physical_fingerprint': fingerprint(self._physical_data())})
@@ -237,9 +236,9 @@ class Dispatch(models.Model):
             'product_id', 'lot_id', 'raw_product', 'raw_lot', 'shade', 'calibre', 'batch', 'pallet_id',
             'line_id', 'boxes', 'loose', 'quantity', 'area_sqm', 'recorded_by', 'recorded_at',
             'inspector_boxes', 'inspector_loose', 'inspector_shade', 'inspector_calibre', 'inspector_batch',
-            'reviewed_by', 'reviewed_at', 'inspection_notes', 'evidence_id']),
-            'pallets': self.pallet_ids.sorted('id').read(['identifier', 'package_id', 'package_role', 'barcode', 'sequence', 'notes']),
-            'checklist': self.checklist_ids.sorted('id').read(['code', 'name', 'result', 'reason', 'checked_by', 'checked_at']),
+            'reviewed_by', 'reviewed_at', 'inspection_notes', 'evidence_id', 'inspector_product_id', 'inspector_lot_id'], load=None),
+            'pallets': self.pallet_ids.sorted('id').read(['identifier', 'package_id', 'package_role', 'barcode', 'sequence', 'notes'], load=None),
+            'checklist': self.checklist_ids.sorted('id').read(['code', 'name', 'result', 'reason', 'checked_by', 'checked_at'], load=None),
             'require_pallets': self.require_pallets}
 
     def _snapshot_data(self):
