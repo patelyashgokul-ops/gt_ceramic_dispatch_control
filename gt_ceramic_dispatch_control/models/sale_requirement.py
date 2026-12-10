@@ -39,6 +39,15 @@ class SaleLine(models.Model):
             except ValidationError as exc:
                 line.ceramic_packaging = {'configuration_error': str(exc)}
 
+    @api.onchange('product_id', 'company_id')
+    def _onchange_ceramic_product(self):
+        for line in self:
+            if not line.ceramic_requirement_id:
+                line.ceramic_lot_id = False
+                line.ceramic_previous_line_id = False
+                line.ceramic_policy = line.company_id.ceramic_matching_policy or 'shade_calibre'
+                line.ceramic_loose_allowed = bool(line.ceramic_profile_id.loose_pieces_allowed)
+
     def _quantity_packaging(self):
         self.ensure_one()
         if self.ceramic_requirement_id:
@@ -111,6 +120,8 @@ class SaleLine(models.Model):
                 configured = self.env['gt.ceramic.profile'].sudo().with_context(active_test=False).search_count([
                     ('company_id', '=', company), ('product_id', '=', product_id)], limit=1)
                 if configured:
+                    if 'ceramic_policy' not in vals and 'default_ceramic_policy' not in self.env.context:
+                        vals['ceramic_policy'] = self.env['res.company'].browse(company).ceramic_matching_policy
                     raw = vals.get('product_uom_qty', self.env.context.get('default_product_uom_qty', saved.get('product_uom_qty', defaults.get('product_uom_qty', 1))))
                     number(self.env, raw, _('Ceramic quantity'), integer=True)
         lines = super().create(vals_list)

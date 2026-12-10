@@ -589,6 +589,7 @@ class TestPhase2(CeramicCase):
         self.reject(lambda: self.planning(line, move_id=other.move_ids.id).action_refresh())
 
     def test_actual_sales_user_confirmation_and_revision(self):
+        self.sales.write({'group_ids': [Command.unlink(self.env.ref('stock.group_stock_user').id)]})
         line = self.sale()
         line = line.with_user(self.sales)
         line.order_id.action_confirm()
