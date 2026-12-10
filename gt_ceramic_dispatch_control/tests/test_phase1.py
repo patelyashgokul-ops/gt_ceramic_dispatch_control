@@ -1,5 +1,6 @@
 # Copyright 2026 Golok Technology. License OPL-1.
 import json
+import logging
 
 from lxml import etree
 from psycopg2 import IntegrityError
@@ -14,6 +15,15 @@ from .common import CeramicCase
 @tagged('post_install', '-at_install')
 class TestPhase1(CeramicCase):
     def assert_rejected(self, callback, error=ValidationError):
+        if issubclass(error, IntegrityError):
+            # Assert the expected PostgreSQL diagnostic as well as the exception.
+            # Unexpected SQL errors and all other logger errors remain failures.
+            with self.assertLogs('odoo.sql_db', level='ERROR') as captured:
+                with self.assertRaises(error), self.cr.savepoint():
+                    callback()
+            self.assertIn('duplicate key value violates unique constraint', '\n'.join(captured.output))
+            logging.getLogger(__name__).info('Verified expected database-backed duplicate rejection: %s', captured.output[-1].splitlines()[-1])
+            return
         with self.assertRaises(error), self.cr.savepoint():
             callback()
 
@@ -293,6 +303,9 @@ class TestPhase1(CeramicCase):
 
     def test_backend_ui_contract(self):
         for user in (self.manager, self.auditor, self.operator, self.sales, self.inspector, self.dispatch_manager):
+            visible = self.env['ir.ui.menu'].with_user(user)._visible_menu_ids()
+            self.assertIn(self.env.ref('gt_ceramic_dispatch_control.menu_ceramic_root').id, visible)
+            self.assertEqual(self.env.ref('gt_ceramic_dispatch_control.menu_company_settings').id in visible, user == self.manager)
             for model in ('profile', 'shade', 'calibre', 'lot.profile'):
                 slug = model.replace('.', '_')
                 records = self.env['gt.ceramic.' + model].with_user(user)
