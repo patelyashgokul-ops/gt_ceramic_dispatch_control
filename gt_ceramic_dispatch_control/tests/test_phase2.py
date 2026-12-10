@@ -468,7 +468,11 @@ class TestPhase2(CeramicCase):
         self.assertEqual(line.ceramic_requirement_id, old)
         self.assertFalse(line.ceramic_notes)
         self.assertEqual(line.move_ids.ceramic_requirement_id, old)
-        with patch.object(type(self.env['stock.move']), '_check_company', side_effect=ValidationError('Forced move update failure')):
+        def fail_move_validation(moves, *args, **kwargs):
+            self.assertNotEqual(line.ceramic_requirement_id, old)
+            self.assertEqual(moves.ceramic_requirement_id, line.ceramic_requirement_id)
+            raise ValidationError('Forced move update failure after new revision and move reference assignment')
+        with patch.object(type(self.env['stock.move']), '_validate_fields', fail_move_validation):
             self.reject(wizard.action_apply)
         self.assertEqual(line.ceramic_requirement_id, old)
         self.assertFalse(line.ceramic_notes)
