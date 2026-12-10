@@ -2,7 +2,7 @@
 from collections import defaultdict
 from odoo import _, api, fields, models, Command
 from odoo.exceptions import AccessError, ValidationError
-from .dispatch import CHECKS, Dispatch, fingerprint
+from .dispatch import CHECKS, Dispatch, fingerprint, lock_companies
 
 
 class Picking(models.Model):
@@ -68,7 +68,7 @@ class Picking(models.Model):
         if self.company_id not in self.env.companies:
             raise AccessError(_('Delivery company is not allowed.'))
         self.env.flush_all()
-        self.env.cr.execute('SELECT id FROM res_company WHERE id=%s FOR UPDATE', [self.company_id.id])
+        lock_companies(self.env, self.company_id.ids)
         self.env.cr.execute('SELECT id FROM stock_picking WHERE id=%s FOR UPDATE', [self.id])
         self.invalidate_recordset()
         current = self.env['gt.ceramic.dispatch'].search([('picking_id', '=', self.id), ('is_current', '=', True)])
@@ -142,7 +142,7 @@ class Picking(models.Model):
         tracked = self.env['gt.ceramic.dispatch'].sudo().search([('picking_id', 'in', self.ids), ('is_current', '=', True)]) if self.ids else self.env['gt.ceramic.dispatch']
         if tracked and set(vals) & {'state', 'location_id', 'location_dest_id', 'partner_id', 'move_ids', 'move_line_ids'}:
             self.env.flush_all()
-            self.env.cr.execute('SELECT id FROM res_company WHERE id IN %s ORDER BY id FOR UPDATE', [tuple(sorted(self.company_id.ids))])
+            lock_companies(self.env, self.company_id.ids)
         result = super().write(vals)
         if tracked and vals.get('state') in ('done', 'cancel'):
             for doc in tracked:

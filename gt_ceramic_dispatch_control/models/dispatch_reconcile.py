@@ -65,7 +65,7 @@ class Reconciliation(models.AbstractModel):
                 issue('REQUIRED_PALLET_MISSING', observation)
         for line in lines:
             req = line.requirement_id
-            meta = by_lot.get(line.lot_id.id)
+            meta = by_lot.get(line.lot_id.id, self.env['gt.ceramic.lot.profile'])
             match = self.env['gt.ceramic.matching']._evaluate(req, line.lot_id, baselines[req.id], meta)
             if not match['eligible']:
                 code = {'SHADE_MISMATCH': 'OBSERVED_SHADE_MISMATCH', 'CALIBRE_MISMATCH': 'OBSERVED_CALIBRE_MISMATCH',

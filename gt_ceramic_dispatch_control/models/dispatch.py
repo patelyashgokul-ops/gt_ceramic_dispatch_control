@@ -14,6 +14,14 @@ def fingerprint(value):
     return hashlib.sha256(canonical(value).encode()).hexdigest()
 
 
+def lock_companies(env, company_ids):
+    # Updating the lock anchor without changing its value is deliberate: unlike
+    # SELECT FOR UPDATE alone, it forces a waiting repeatable-read transaction
+    # with an earlier snapshot to retry instead of missing newly inserted claims.
+    for company_id in sorted(set(company_ids)):
+        env.cr.execute('UPDATE res_company SET write_date = write_date WHERE id = %s', [company_id])
+
+
 CHECKS = [('product', 'Correct product and tile design'), ('size', 'Correct tile size'),
           ('shade', 'Manufacturer shade checked'), ('calibre', 'Manufacturer calibre checked'),
           ('batch', 'Production batch checked'), ('boxes', 'Box count checked'),
@@ -86,7 +94,8 @@ class Dispatch(models.Model):
         """
         self._authorize()
         self.env.flush_all()
-        for table, ids in [('res_company', self.company_id.ids), ('stock_picking', self.picking_id.ids),
+        lock_companies(self.env, self.company_id.ids)
+        for table, ids in [('stock_picking', self.picking_id.ids),
                            ('gt_ceramic_dispatch', self.ids)]:
             if ids:
                 self.env.cr.execute('SELECT id FROM ' + table + ' WHERE id IN %s ORDER BY id FOR UPDATE', [tuple(sorted(ids))])
@@ -232,7 +241,9 @@ class Dispatch(models.Model):
 
     def _physical_data(self):
         self.ensure_one()
-        return {'observations': self.observation_ids.sorted('id').read([
+        attachments = self.env['ir.attachment'].search([('res_model', '=', self._name), ('res_id', '=', self.id)])
+        return {'evidence': attachments.sorted('id').read(['name', 'checksum', 'file_size', 'mimetype', 'company_id'], load=None),
+            'observations': self.observation_ids.sorted('id').read([
             'product_id', 'lot_id', 'raw_product', 'raw_lot', 'shade', 'calibre', 'batch', 'pallet_id',
             'line_id', 'boxes', 'loose', 'quantity', 'area_sqm', 'recorded_by', 'recorded_at',
             'inspector_boxes', 'inspector_loose', 'inspector_shade', 'inspector_calibre', 'inspector_batch',
