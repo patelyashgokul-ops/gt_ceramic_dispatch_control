@@ -642,3 +642,25 @@ class TestPhase2(CeramicCase):
         order.action_confirm()
         self.assertFalse(line.ceramic_controlled)
         self.assertFalse(line.move_ids.ceramic_summary)
+
+    def test_audit_unrelated_move_requirement_fields(self):
+        line = self.confirmed(ceramic_shade_id=self.shade.id)
+        user = self.make_user('p2_audit_move_reader', 'sales_user')
+        user.write({'group_ids': [Command.link(self.env.ref('sales_team.group_sale_salesman').id)]})
+        move = line.move_ids.with_user(user)
+        move.check_access('read')  # Standard sale_stock allows this broader read.
+        self.reject(lambda: move.read(['ceramic_policy', 'ceramic_shade_id', 'ceramic_lot_id']), AccessError)
+
+    def test_audit_ordinary_line_conversion_requires_role(self):
+        product = self.env['product.product'].create({'name': 'Convert Ordinary', 'is_storable': True})
+        line = self.sale(product_id=product.id)
+        self.auditor.write({'group_ids': [Command.link(self.env.ref('sales_team.group_sale_salesman_all_leads').id)]})
+        self.reject(lambda: line.with_user(self.auditor).write({'product_id': self.product.id}), AccessError)
+
+    def test_audit_note_revision_preserves_archived_codes(self):
+        line = self.confirmed(ceramic_shade_id=self.shade.id)
+        self.shade.active = False
+        self.revise(line, ceramic_notes='Only customer notes changed').action_apply()
+        self.assertEqual(line.ceramic_requirement_id.revision, 2)
+        self.assertEqual(line.ceramic_requirement_id.ceramic_shade_id, self.shade)
+
