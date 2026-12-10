@@ -515,6 +515,11 @@ class TestPhase2(CeramicCase):
         line.write({'product_uom_qty': 12})
         self.assertEqual(line.ceramic_requirement_id.ceramic_shade_id, self.shade)
         self.reject(lambda: self.sale(ceramic_shade_id=self.shade.id))
+        self.shade.active = True
+        specific = self.confirmed(ceramic_policy='specific_lot', ceramic_lot_id=self.lot.id)
+        self.shade.active = False
+        specific.write({'product_uom_qty': 12})
+        self.assertEqual(specific.ceramic_requirement_id.ceramic_lot_id, self.lot)
 
     def test_box_mode_and_raw_defaults(self):
         product = self.env['product.product'].create({'name': 'Box Mode', 'tracking': 'lot', 'is_storable': True})

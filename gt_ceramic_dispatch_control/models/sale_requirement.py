@@ -87,7 +87,9 @@ class SaleLine(models.Model):
                 raise ValidationError(_('Record the business reason for allowing mixed lots.'))
             if line.ceramic_lot_id:
                 result = self.env['gt.ceramic.matching']._evaluate(line, line.ceramic_lot_id)
-                if not result['eligible']:
+                preserved_archive = (result['reason_code'] == 'ARCHIVED_METADATA' and line.ceramic_requirement_id
+                                     and not set(new_references).intersection({'ceramic_lot_id', 'ceramic_shade_id', 'ceramic_calibre_id'}))
+                if not result['eligible'] and not preserved_archive:
                     raise ValidationError(result['reason'])
             if line.ceramic_previous_line_id:
                 self.env['gt.ceramic.planning']._validate_history_line(line, line.ceramic_previous_line_id)
