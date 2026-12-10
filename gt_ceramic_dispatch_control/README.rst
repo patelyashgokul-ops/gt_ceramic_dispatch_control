@@ -80,8 +80,8 @@ No actual physical pallet count is returned or persisted.
 ``profile.configuration_snapshot()`` returns immutable canonical JSON containing
 the product/reference, company, dimensions, pieces per box, effective coverage,
 boxes per pallet, stock mode, loose-piece rule and verified UoM metadata. Later
-phases must store their own snapshot value on documents; this phase creates no
-historical dispatch documents. Area calculations are informational and never
+sales confirmation stores its own snapshot on each requirement revision. No
+verified historical dispatch snapshots are created. Area calculations never
 change standard inventory quantities.
 
 Company settings
@@ -91,8 +91,9 @@ Ceramic Dispatch / Configuration / Settings changes defaults for the selected
 allowed company. The narrow save method validates the configuration role and
 company before elevated writes of only the three ceramic preference fields.
 No general company write privilege or bypass switch is granted. Existing
-profiles are not retroactively changed. Matching policy is a preference for
-later phases and has no delivery enforcement in Phase 1.
+profiles are not retroactively changed. Matching policy defaults apply to new
+ceramic sales requirements; Phase 2 provides advisory matching without a final
+delivery enforcement gate.
 
 Verification and scope
 ----------------------

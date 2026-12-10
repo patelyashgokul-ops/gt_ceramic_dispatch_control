@@ -334,13 +334,32 @@ class TestPhase2(CeramicCase):
         self.assertEqual(wizard.row_ids.details['metadata_reliability'], 'CURRENT_METADATA_ONLY')
         wizard.selected_row_id = wizard.row_ids[:1]
         self.reject(wizard.action_copy_history)
+        legacy = self.sale()
+        move = self.env['stock.move'].create({'product_id': self.product.id, 'uom_id': self.product.uom_id.id,
+            'product_uom_qty': 4, 'sale_line_id': legacy.id, 'company_id': self.company.id,
+            'location_id': self.warehouse.lot_stock_id.id, 'location_dest_id': self.env.ref('stock.stock_location_customers').id,
+            'partner_id': self.partner.id, 'picking_type_id': self.warehouse.out_type_id.id})
+        move._action_confirm()
+        self.deliver(legacy)
+        rows = self.planning(legacy, 'history')._history()
+        legacy_row = next(r for r in rows if r['history_line_id'] == move.move_line_ids.id)
+        self.assertEqual(legacy_row['details']['packaging_reliability'], 'CURRENT_CONFIGURATION_ESTIMATE')
+        self.assertTrue(legacy._confirm_requirement()._baseline()['conflict'])
 
     def test_p2_t42_explicit_selection(self):
         line = self.confirmed(ceramic_policy='mixed', ceramic_mixed_reason='Blend')
         self.deliver(line)
+        lot = self.make_lot(name='SECOND_HISTORY_COMBINATION')
+        shade = self.other_shade()
+        self.make_metadata(lot_id=lot.id, shade_id=shade.id)
+        self.deliver(line, lot=lot)
         wizard = self.planning(self.sale(), 'history', acknowledge_legacy=True)
         wizard.action_refresh()
+        self.assertEqual(len(wizard.row_ids), 2)
         self.reject(wizard.action_copy_history)
+        wizard.selected_row_id = wizard.row_ids.filtered(lambda r: r.lot_id == lot)
+        wizard.action_copy_history()
+        self.assertEqual(wizard.sale_line_id.ceramic_shade_id, shade)
 
     def test_p2_t43_partial_reference(self):
         line = self.confirmed()
@@ -449,6 +468,12 @@ class TestPhase2(CeramicCase):
         self.assertEqual(line.ceramic_requirement_id, old)
         self.assertFalse(line.ceramic_notes)
         self.assertEqual(line.move_ids.ceramic_requirement_id, old)
+        with patch.object(type(self.env['stock.move']), '_check_company', side_effect=ValidationError('Forced move update failure')):
+            self.reject(wizard.action_apply)
+        self.assertEqual(line.ceramic_requirement_id, old)
+        self.assertFalse(line.ceramic_notes)
+        self.assertEqual(line.move_ids.ceramic_requirement_id, old)
+        self.assertEqual(self.env['gt.ceramic.requirement'].search_count([('sale_line_id', '=', line.id)]), 1)
 
     def test_p2_t57_stale_revision_and_sequence(self):
         line = self.confirmed()
