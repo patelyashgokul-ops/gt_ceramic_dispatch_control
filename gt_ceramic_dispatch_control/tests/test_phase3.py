@@ -407,6 +407,7 @@ class TestPhase3(CeramicCase):
         doc = self.verified()
         payload = dict(doc.snapshot_ids.payload)
         doc.picking_id.sudo().move_line_ids.quantity = 4
+        self.assertEqual(doc.freshness_status, 'stale')
         self.assertFalse(doc.check_freshness())
         self.assertEqual(doc.state, 'stale')
         self.assertEqual(payload, doc.snapshot_ids.payload)
@@ -432,6 +433,14 @@ class TestPhase3(CeramicCase):
         doc = self.verified()
         self.reject(lambda: doc.observation_ids.with_user(self.operator).write({'boxes': 9}))
         self.assertEqual(doc.observation_ids.boxes, 2)
+        # Trusted maintenance mutation simulates drift outside public ORM entry
+        # points. Public writes above are rejected; freshness remains a second
+        # line of defense for Phase 4 and does not rely on fingerprint secrecy.
+        from ..models.dispatch_detail import Detail
+        super(Detail, doc.observation_ids.sudo()).write({'boxes': 3})
+        self.assertFalse(doc.check_freshness())
+        self.assertEqual(doc.state, 'stale')
+        self.assertEqual(doc.snapshot_ids.payload['physical']['observations'][0]['boxes'], 2)
 
     def test_p3_t58_chatter(self):
         doc = self.verified()
@@ -654,6 +663,7 @@ class TestPhase3(CeramicCase):
         doc.action_submit()
         self.reject(lambda: obs.with_user(self.operator).write({'boxes': 4}))
         self.reject(lambda: obs.with_user(self.inspector).write({'boxes': 4}))
+        doc.with_user(self.inspector).write({'observation_ids': [Command.update(obs.id, {'inspector_boxes': 2})]})
         self.recount(obs)
         self.reject(lambda: obs.with_user(self.inspector).write({'inspector_boxes': 99}))
         self.assertEqual((obs.boxes, obs.inspector_boxes), (2, 2))

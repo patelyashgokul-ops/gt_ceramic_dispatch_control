@@ -26,6 +26,15 @@ class Reconciliation(models.AbstractModel):
             return results
         obs = doc.observation_ids.sorted('id')
         lines = doc.line_ids.sorted('id')
+        seen_identifiers, seen_packages = set(), set()
+        for pallet in doc.pallet_ids.sorted('id'):
+            if pallet.identifier in seen_identifiers:
+                issue('DUPLICATE_PALLET', pallet, 'One physical identifier', pallet.identifier)
+            if pallet.package_id and pallet.package_id.id in seen_packages:
+                issue('DUPLICATE_PACKAGE', pallet, 'One association per standard package', pallet.package_id.id)
+            seen_identifiers.add(pallet.identifier)
+            if pallet.package_id:
+                seen_packages.add(pallet.package_id.id)
         reqs = lines.requirement_id
         baselines = reqs._baselines()
         metadata = self.env['gt.ceramic.lot.profile'].with_context(active_test=False).search([

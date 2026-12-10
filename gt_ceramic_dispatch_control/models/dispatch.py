@@ -62,6 +62,8 @@ class Dispatch(models.Model):
         required=True, default='draft', readonly=True, index=True, copy=False)
     planned_fingerprint = fields.Char(readonly=True)
     physical_fingerprint = fields.Char(readonly=True)
+    freshness_status = fields.Selection([('current', 'Current'), ('stale', 'Stale — Re-verification Required'),
+                                         ('historical', 'Historical Revision')], compute='_compute_freshness', compute_sudo=False)
     notes = fields.Text()
     reason = fields.Text(string='Cancellation / Correction Reason')
     require_pallets = fields.Boolean(string='All Stock Must Be Palletized')
@@ -130,7 +132,7 @@ class Dispatch(models.Model):
                     raise AccessError(_('Create a correction revision to reassign submitted inspection.'))
             elif rec.state in ('draft', 'preparing') and rec.is_current:
                 rec._authorize('warehouse_operator')
-            elif set(vals) <= {'checklist_ids'} and rec.state == 'awaiting_inspection':
+            elif set(vals) <= {'checklist_ids', 'observation_ids'} and rec.state == 'awaiting_inspection':
                 rec._inspector()
             else:
                 raise AccessError(_('Submitted inspection evidence is protected. Create a correction revision.'))
@@ -236,12 +238,24 @@ class Dispatch(models.Model):
         self._lock()
         if self.state in ('cancelled', 'superseded') or not self.is_current:
             return False
-        fresh = self.planned_fingerprint == fingerprint(self.picking_id._ceramic_plan_data())
-        if self.state == 'verified':
-            fresh &= self.physical_fingerprint == fingerprint(self._physical_data())
+        fresh = self._current_freshness()
         if not fresh and self.state != 'stale':
             self._transition('stale', 'Material delivery or inspection data changed')
         return bool(fresh and self.state != 'stale')
+
+    def _current_freshness(self):
+        self.ensure_one()
+        fresh = self.planned_fingerprint == fingerprint(self.picking_id._ceramic_plan_data())
+        if self.state == 'verified':
+            fresh &= self.physical_fingerprint == fingerprint(self._physical_data())
+        return bool(fresh and self.state != 'stale')
+
+    def _compute_freshness(self):
+        # Read-only UI contract: no documents, snapshots or transitions are
+        # created while loading a view. Authoritative actions recheck under lock.
+        for rec in self:
+            rec.freshness_status = ('historical' if not rec.is_current or rec.state in ('cancelled', 'superseded')
+                                    else ('current' if rec._current_freshness() else 'stale'))
 
     def action_refresh(self):
         for rec in self:

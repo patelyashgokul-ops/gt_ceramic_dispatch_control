@@ -299,7 +299,8 @@ class Pallet(models.Model):
             company = companies[dispatch_id]
             for did, cid, ident, pkg, active in claims:
                 if (did == dispatch_id or (cid == company and active)) and (identifier == ident or (package and package == pkg)):
-                    raise ValidationError(_('Duplicate pallet/package identity or conflicting current physical pallet claim.'))
+                    code = 'DUPLICATE_PALLET' if identifier == ident else 'DUPLICATE_PACKAGE'
+                    raise ValidationError(_('%s: duplicate identity or conflicting current physical pallet claim.', code))
             claims.append((dispatch_id, company, identifier, package, True))
 
     def write(self, vals):
