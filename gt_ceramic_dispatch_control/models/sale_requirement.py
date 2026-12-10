@@ -118,7 +118,10 @@ class SaleLine(models.Model):
             product_id = vals.get('product_id', defaults.get('product_id'))
             if product_id:
                 # Validate raw values before Float conversion can hide fractions.
-                company = vals.get('company_id') or self.env['sale.order'].browse(vals.get('order_id', defaults.get('order_id'))).company_id.id
+                # The standard stored related field is recomputed from the order.
+                # Raw input validation must use that trusted source too, before
+                # Float conversion; a supplied company_id must not hide control.
+                company = self.env['sale.order'].browse(vals.get('order_id', defaults.get('order_id'))).company_id.id
                 configured = self.env['gt.ceramic.profile'].sudo().with_context(active_test=False).search_count([
                     ('company_id', '=', company), ('product_id', '=', product_id)], limit=1)
                 if configured:

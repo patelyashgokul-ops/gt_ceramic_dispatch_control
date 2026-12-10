@@ -672,7 +672,10 @@ class TestPhase2(CeramicCase):
         self.reject(lambda: ordinary.with_user(self.auditor).with_context(**context).write({'order_id': line.order_id.id}), AccessError)
         ceramic = self.sale()
         self.reject(lambda: ceramic.write({'company_id': self.other_company.id}))
-        self.reject(lambda: self.sale(company_id=self.other_company.id))
+        derived = self.sale(company_id=self.other_company.id)
+        self.assertEqual(derived.company_id, derived.order_id.company_id)
+        self.assertTrue(derived.ceramic_controlled)
+        self.reject(lambda: self.sale(company_id=self.other_company.id, product_uom_qty='4.0000000000000000001'))
 
     def test_audit_note_revision_preserves_archived_codes(self):
         line = self.confirmed(ceramic_shade_id=self.shade.id)

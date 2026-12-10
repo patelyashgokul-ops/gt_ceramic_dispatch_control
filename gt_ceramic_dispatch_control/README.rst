@@ -117,7 +117,7 @@ final validation gate, dashboards, packing-list PDF, barcode/manufacturing
 integration, portal and release packaging. Development stops after Phase 2.
 
 Sales requirements and revisions
--------------------------------
+--------------------------------
 
 Configure a company-specific ceramic profile before entering ceramic orders.
 Assign Ceramic Sales User plus the appropriate standard Sales role. Select
@@ -144,7 +144,7 @@ future concession workflow. Standard supported quantity changes retain their
 requirement revision. Cancellation and ordinary product workflows stay standard.
 
 Delivery and planning behavior
------------------------------
+------------------------------
 
 Delivery Orders show each move/revision separately with required codes, demand,
 gross/net delivered, linked completed returns, remaining requirement, boxes,
