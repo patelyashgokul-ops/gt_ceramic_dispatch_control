@@ -1,11 +1,11 @@
-Ceramic Dispatch Control — Phase 1
+Ceramic Dispatch Control — Phase 2
 ==================================
 
 Copyright 2026 Golok Technology. OPL-1. Support: patelyash.gokul@gmail.com
 
-This phase implements company-specific product packaging configuration, shade
-and calibre masters, classification of standard stock lots, calculation services
-and company preferences. It does not enforce dispatch matching or block delivery
+This addon implements company-specific packaging, shade/calibre masters, lot
+classification, sales requirements, immutable requirement revisions, advisory lot
+availability and previous customer delivery matching. It does not block delivery
 completion. No operational demonstration records are installed.
 
 Configuration workflow
@@ -105,12 +105,87 @@ mouse, keyboard or interactive browser is used for verification.
 
 Dependencies are base, mail, stock and sale_stock, all Community modules under
 LGPL-3 in the verified installation. sale_stock establishes the requested
-standard sales/stock foundation; no sales workflow is implemented here. The
+standard sales/stock foundation and supported procurement extension points. The
 addon contains original extension code under OPL-1 and does not copy or modify
 Odoo core or vendor sources. There is no Enterprise, OCA or external Python
 runtime dependency. Tests use the environment's existing PostgreSQL/XML drivers.
 
-Deferred to later phases: order requirements, reservation policies, dispatch
+Deferred to later phases: reservation policies, dispatch
 documents, loading and physical pallet reconciliation, mismatches, approvals,
 final validation gate, dashboards, packing-list PDF, barcode/manufacturing
-integration, portal and release packaging. Stop after Phase 1.
+integration, portal and release packaging. Development stops after Phase 2.
+
+Sales requirements and revisions
+-------------------------------
+
+Configure a company-specific ceramic profile before entering ceramic orders.
+Assign Ceramic Sales User plus the appropriate standard Sales role. Select
+Same Shade and Calibre, Single Lot, Specific Lot, or Explicit Mixed Lots Allowed.
+Specific Lot requires a valid company/product lot. Mixed Lots requires a business
+reason and retains any explicitly specified shade/calibre/lot constraints.
+Quantities must use the configured base UoM and whole physical pieces/boxes;
+loose pieces require both packaging and customer permission.
+
+The order-line form exposes detailed requirements and packaging information.
+Order-line actions open Ceramic Lots, Previous Deliveries, Update Requirement,
+and Revisions. Confirmation validates configuration and records a trusted
+packaging/customer-requirement snapshot before standard procurement. Shortages
+do not prohibit recording valid future requirements. Applicability is derived
+from configuration and cannot be disabled through a writable Boolean.
+
+Confirmed requirements are immutable. Use Update Requirement, inspect the old
+and proposed values, changed fields, open moves/reservations and completed
+deliveries, and supply a reason. Before any completed customer shipment, a
+meaningful change creates a new revision and updates open move references in
+one transaction. Reserved lots stay unchanged and must be reviewed for matching.
+After a completed shipment, changes are conservatively rejected pending the
+future concession workflow. Standard supported quantity changes retain their
+requirement revision. Cancellation and ordinary product workflows stay standard.
+
+Delivery and planning behavior
+-----------------------------
+
+Delivery Orders show each move/revision separately with required codes, demand,
+gross/net delivered, linked completed returns, remaining requirement, boxes,
+loose pieces, m²/ft² and estimated box-based pallets. Open the row for its full
+summary and matching baseline. Internal stages retain traceability but are not
+customer dispatches. Partial deliveries, backorders and returns use standard
+Odoo move copying; no custom stock moves are generated.
+
+Availability reads standard quants in the selected warehouse/internal source
+and its internal child locations. It excludes other companies, other warehouse
+branches and consignment ownership. On-hand, reserved, free and reliably
+identifiable current-revision reservations are shown separately. Free stock
+plus own reservations is compared to demand; a shortage remains separate from
+metadata eligibility. Picked/manual quantities are conservatively excluded from
+the own-reservation estimate. Results are advisory and timestamped, with page
+size/offset, eligibility and reason-code filters. Refresh before planning stock.
+
+Previous Deliveries uses actual completed outbound move lines, scoped by
+commercial customer, product and company, with an optional exact delivery
+address. Select a particular delivery/lot combination and acknowledge that
+shade/calibre are current lot metadata before copying codes or the exact lot.
+Incomplete metadata disables copying; no automatic newest-delivery choice or
+lot substitution occurs. Confirmed packaging snapshots are distinguished from
+current-configuration estimates. Phase 2 never claims verified dispatch
+metadata snapshots. Legacy uncontrolled shipment data conflicts with automatic
+baseline establishment. Returns show gross, completed returned and net units
+separately and never erase the original matching commitment.
+
+Ceramic Dispatch / Operations contains Ceramic Sales Requirements and Customer
+Delivery History. Persistent requirements follow allowed-company and source
+Sales Order access. Warehouse users with standard inventory access can read
+the corresponding sales requirements. Wizard actions recheck supplied IDs and
+customer/company relationships. Configuration-only users gain no sales or
+inventory access. Audit roles cannot change ceramic requirements; standard
+roles remain separately assigned and Odoo permissions remain additive.
+
+Phase 2 verification
+--------------------
+
+Run ``.test/run_phase2.py`` using the configured virtual environment. It clones
+only the recorded disposable Phase 1 database for upgrade, creates a fresh
+disposable database for installation, executes every Phase 1/2 test method,
+and runs an independent-connection PostgreSQL revision race. Logs/configuration
+and machine-readable evidence remain under .test/. See PHASE2_REPORT.rst there
+and REQUIREMENTS_TRACEABILITY.rst for the final verification boundaries.

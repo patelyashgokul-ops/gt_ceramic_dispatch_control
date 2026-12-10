@@ -139,6 +139,8 @@ class CeramicRequirement(models.Model):
     def evaluate_lot(self, lot):
         self.ensure_one()
         self.check_access('read')
+        if isinstance(lot, int):
+            lot = self.env['stock.lot'].browse(lot)
         lot.ensure_one()
         lot.check_access('read')
         return self.env['gt.ceramic.matching']._evaluate(self, lot, self._baseline())
