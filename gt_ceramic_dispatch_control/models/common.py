@@ -6,21 +6,21 @@ from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, ValidationError
 
 
-def number(value, label, *, positive=False, integer=False):
+def number(env, value, label, *, positive=False, integer=False):
     """Validate before Integer/Float field conversion can truncate input."""
     try:
         numeric = float(value)
     except (ValueError, TypeError, OverflowError):
-        raise ValidationError(_('%s must be a finite number.', label)) from None
+        raise ValidationError(env._('%s must be a finite number.', label)) from None
     if not math.isfinite(numeric) or numeric < 0 or (positive and numeric == 0):
-        raise ValidationError(_('%s must be finite and %s.', label, _('positive') if positive else _('non-negative')))
+        raise ValidationError(env._('%s must be finite and %s.', label, env._('positive') if positive else env._('non-negative')))
     if integer:
         try:
             exact = Decimal(str(value))
         except InvalidOperation:
-            raise ValidationError(_('%s must be a whole number.', label)) from None
+            raise ValidationError(env._('%s must be a whole number.', label)) from None
         if exact != exact.to_integral_value():
-            raise ValidationError(_('%s must be a whole number; fractional physical quantities cannot be rounded.', label))
+            raise ValidationError(env._('%s must be a whole number; fractional physical quantities cannot be rounded.', label))
         return int(exact)
     return numeric
 

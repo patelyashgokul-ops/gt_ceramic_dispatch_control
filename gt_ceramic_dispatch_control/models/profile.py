@@ -77,7 +77,7 @@ class CeramicProfile(models.Model):
         for vals in vals_list:
             for key in ('length_mm', 'width_mm', 'thickness_mm', 'printed_coverage', 'weight_per_box', 'pieces_per_box', 'boxes_per_pallet'):
                 if key in vals:
-                    number(vals[key], self._fields[key].string, positive=key in ('length_mm', 'width_mm', 'pieces_per_box', 'boxes_per_pallet'), integer=key in ('pieces_per_box', 'boxes_per_pallet'))
+                    number(self.env, vals[key], self._fields[key].string, positive=key in ('length_mm', 'width_mm', 'pieces_per_box', 'boxes_per_pallet'), integer=key in ('pieces_per_box', 'boxes_per_pallet'))
 
     @api.constrains('product_id', 'length_mm', 'width_mm', 'thickness_mm', 'printed_coverage', 'weight_per_box', 'pieces_per_box', 'boxes_per_pallet', 'stock_mode', 'loose_pieces_allowed', 'company_id')
     def _check_configuration(self):
@@ -94,9 +94,9 @@ class CeramicProfile(models.Model):
                 raise ValidationError(_('Phase 1 supports only the standard Units base UoM. Select explicitly whether each unit represents a piece or a complete box.'))
             if rec.stock_mode == 'box' and rec.loose_pieces_allowed:
                 raise ValidationError(_('Box-based stock supports whole boxes only. Disable loose pieces.'))
-            number(rec.effective_area_box, _('Effective coverage per box'), positive=True)
-            number(rec.area_per_pallet, _('Coverage per full pallet'), positive=True)
-            number(rec.area_box_sqft, _('Coverage per box in square feet'), positive=True)
+            number(self.env, rec.effective_area_box, _('Effective coverage per box'), positive=True)
+            number(self.env, rec.area_per_pallet, _('Coverage per full pallet'), positive=True)
+            number(self.env, rec.area_box_sqft, _('Coverage per box in square feet'), positive=True)
 
     def write(self, vals):
         self._authorize_configuration(self.company_id.ids)
@@ -126,12 +126,12 @@ class CeramicProfile(models.Model):
         self.ensure_one()
         self.check_access('read')
         self._check_configuration()
-        value = number(quantity, _('Product quantity'), integer=True)
+        value = number(self.env, quantity, _('Product quantity'), integer=True)
         unit = self.env['uom.uom'].browse(uom) if isinstance(uom, int) else (uom or self.uom_id)
         if unit != self.uom_id:
             raise ValidationError(_('Only the configured product base UoM is supported for ceramic normalization.'))
         converted = unit._compute_quantity(value, self.uom_id, round=False)
-        count = number(converted, _('Physical quantity'), integer=True)
+        count = number(self.env, converted, _('Physical quantity'), integer=True)
         if float_compare(converted, count, precision_digits=self.env['decimal.precision'].precision_get('Product Unit')) != 0:
             raise ValidationError(_('The product quantity cannot be represented exactly.'))
         boxes, loose = divmod(count, self.pieces_per_box) if self.stock_mode == 'piece' else (count, 0)
@@ -141,14 +141,14 @@ class CeramicProfile(models.Model):
         self.ensure_one()
         self.check_access('read')
         self._check_configuration()
-        boxes = number(full_boxes, _('Full boxes'), integer=True)
-        loose = number(loose_pieces, _('Loose pieces'), integer=True)
+        boxes = number(self.env, full_boxes, _('Full boxes'), integer=True)
+        loose = number(self.env, loose_pieces, _('Loose pieces'), integer=True)
         if loose and (not self.loose_pieces_allowed or self.stock_mode == 'box'):
             raise ValidationError(_('Loose pieces are prohibited for this ceramic profile.'))
         if loose >= self.pieces_per_box:
             raise ValidationError(_('Loose pieces must be fewer than pieces per box. Normalize the quantity first.'))
         area = boxes * self.effective_area_box + loose * self.effective_area_box / self.pieces_per_box
-        number(area * SQFT_PER_SQM, _('Total area'))
+        number(self.env, area * SQFT_PER_SQM, _('Total area'))
         pallets, remainder = divmod(boxes, self.boxes_per_pallet)
         return {'full_boxes': boxes, 'loose_pieces': loose, 'total_pieces': boxes * self.pieces_per_box + loose,
                 'area_sqm': area, 'area_sqft': area * SQFT_PER_SQM, 'full_pallets': pallets,

@@ -70,7 +70,7 @@ class CeramicCalibre(models.Model):
         for vals in vals_list:
             for key in ('actual_length_mm', 'actual_width_mm'):
                 if key in vals:
-                    number(vals[key], self._fields[key].string)
+                    number(self.env, vals[key], self._fields[key].string)
 
     @api.constrains('actual_length_mm', 'actual_width_mm')
     def _check_dimensions(self):
