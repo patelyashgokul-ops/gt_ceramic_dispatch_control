@@ -35,7 +35,7 @@
     <record id="view_planning_form" model="ir.ui.view">
         <field name="name">gt.ceramic.planning.form</field><field name="model">gt.ceramic.planning</field>
         <field name="arch" type="xml"><form string="Ceramic Planning">
-            <div class="alert alert-info">Availability is advisory and time-sensitive. History uses current lot metadata; Phase 2 has no verified dispatch metadata snapshots. No stock reservations are made by this planner.</div>
+            <div class="alert alert-info" role="status">Availability is advisory and time-sensitive. History uses current lot metadata; Phase 2 has no verified dispatch metadata snapshots. No stock reservations are made by this planner.</div>
             <group><field name="sale_line_id"/><field name="company_id"/><field name="product_id"/><field name="requirement_id"/><field name="move_id"/>
                 <field name="mode"/><field name="warehouse_id" invisible="mode != 'availability'"/><field name="source_location_id" invisible="mode != 'availability'"/>
                 <field name="shipping_partner_id" invisible="mode != 'history'"/><field name="offset"/><field name="limit"/><field name="calculated_at"/></group>
@@ -58,14 +58,14 @@
             <field name="ceramic_lot_id" required="ceramic_policy == 'specific_lot'"/><field name="ceramic_loose_allowed"/>
             <field name="ceramic_notes"/><field name="ceramic_mixed_reason" required="ceramic_policy == 'mixed'"/>
             <field name="ceramic_previous_line_id"/><field name="reason"/><field name="preview"/>
-            </group><div class="alert alert-info">Existing reserved lots stay unchanged. Review open moves for reservations that no longer match the proposed requirement.</div>
+            </group><div class="alert alert-info" role="status">Existing reserved lots stay unchanged. Review open moves for reservations that no longer match the proposed requirement.</div>
             <footer><button name="action_apply" type="object" string="Accept Revision" class="btn-primary"/><button special="cancel" string="Cancel"/></footer>
         </form></field>
     </record>
     <record id="view_sale_ceramic" model="ir.ui.view">
         <field name="name">sale.order.ceramic.requirements</field><field name="model">sale.order</field><field name="inherit_id" ref="sale.view_order_form"/>
         <field name="arch" type="xml">
-            <xpath expr="//field[@name='order_line']/list/field[@name='product_id']" position="after">
+            <xpath expr="//field[@name='order_line']/list//field[@name='analytic_distribution']" position="after">
                 <field name="ceramic_controlled" column_invisible="True"/>
                 <field name="ceramic_requirement_id" optional="hide" groups="gt_ceramic_dispatch_control.group_reader"/>
                 <field name="ceramic_policy" optional="hide" readonly="ceramic_requirement_id != False" invisible="not ceramic_controlled" groups="gt_ceramic_dispatch_control.group_reader"/>
@@ -109,3 +109,4 @@
     </record>
     <menuitem id="menu_history" name="Customer Delivery History" parent="menu_operations" action="action_ceramic_history"/>
 </odoo>
+
