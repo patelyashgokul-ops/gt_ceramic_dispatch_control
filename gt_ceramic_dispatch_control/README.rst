@@ -156,7 +156,11 @@ Odoo move copying; no custom stock moves are generated.
 Availability reads standard quants in the selected warehouse/internal source
 and its internal child locations. It excludes other companies, other warehouse
 branches and consignment ownership. On-hand, reserved, free and reliably
-identifiable current-revision reservations are shown separately. Free stock
+identifiable current-revision reservations are shown separately.
+For an explicitly owner-restricted delivery, this planner returns a clear
+unsupported-scope message; use standard owner-specific inventory information.
+Company-owned stock is not offered as inventory for that owner-specific move.
+Free stock
 plus own reservations is compared to demand; a shortage remains separate from
 metadata eligibility. Picked/manual quantities are conservatively excluded from
 the own-reservation estimate. Results are advisory and timestamped, with page
