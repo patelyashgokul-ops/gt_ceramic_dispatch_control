@@ -365,3 +365,30 @@ class TestPhase1(CeramicCase):
         self.assertTrue(root.active)
         settings = self.env.ref('gt_ceramic_dispatch_control.menu_company_settings')
         self.assertEqual(settings.group_ids, self.env.ref('gt_ceramic_dispatch_control.group_configuration_manager'))
+
+    def test_default_numeric_inputs_are_validated(self):
+        for field in ('pieces_per_box', 'boxes_per_pallet'):
+            product = self.product.copy({'name': 'Default Numeric Validation Tile'})
+            vals = {'product_id': product.id, 'length_mm': 600, 'width_mm': 600,
+                    'pieces_per_box': 4, 'boxes_per_pallet': 40}
+            vals.pop(field)
+            model = self.env['gt.ceramic.profile'].with_user(self.manager).with_context(**{'default_' + field: 4.5})
+            self.assert_rejected(lambda: model.create(vals))
+            self.assert_rejected(lambda: self.profile.write({field: 2 ** 31}))
+        self.assert_rejected(lambda: self.profile.write({'weight_per_box': '-1e-1000'}))
+
+    def test_default_master_codes_are_normalized(self):
+        for model in ('gt.ceramic.shade', 'gt.ceramic.calibre'):
+            records = self.env[model].with_user(self.manager)
+            record = records.with_context(default_code='  000-default/a  ').create({'name': 'Default Manufacturer Code'})
+            self.assertEqual(record.code, '000-DEFAULT/A')
+            self.assert_rejected(lambda: records.with_context(default_code='   ').create({'name': 'Invalid Default Code'}))
+            self.assert_rejected(lambda: records.with_context(default_code='000-default/a').create({'name': 'Duplicate Default Code'}), IntegrityError)
+
+    def test_archived_variants_keep_configuration_protection(self):
+        template = self.product.product_tmpl_id
+        self.product.active = False
+        template.invalidate_recordset(['product_variant_ids'])
+        self.assertFalse(template.with_context(active_test=True).product_variant_ids)
+        self.assert_rejected(lambda: template.with_context(active_test=True).write({'tracking': False}))
+        self.assert_rejected(lambda: template.with_context(active_test=True).write({'uom_id': self.env.ref('uom.product_uom_dozen').id}))
