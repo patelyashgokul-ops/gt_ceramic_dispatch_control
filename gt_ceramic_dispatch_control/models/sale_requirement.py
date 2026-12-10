@@ -172,6 +172,10 @@ class SaleLine(models.Model):
         snapshot = previous.snapshot if previous else self.ceramic_profile_id.configuration_snapshot()
         data = json.loads(snapshot)
         data['requirement_loose_pieces_allowed'] = self.ceramic_loose_allowed
+        data['customer_requirement'] = dict(values,
+            shade_code=self.ceramic_shade_id.code or '', shade_name=self.ceramic_shade_id.name or '',
+            calibre_code=self.ceramic_calibre_id.code or '', calibre_name=self.ceramic_calibre_id.name or '',
+            lot_name=self.ceramic_lot_id.name or '')
         vals = dict(values, company_id=self.company_id.id, sale_id=self.order_id.id, sale_line_id=self.id,
                     product_id=self.product_id.id, partner_id=self.order_id.partner_id.commercial_partner_id.id,
                     profile_id=self.ceramic_profile_id.id, revision=previous.revision + 1 if previous else 1,

@@ -35,7 +35,11 @@ class CeramicCode(models.AbstractModel):
     def _referenced(self):
         self.ensure_one()
         field = 'shade_id' if self._name == 'gt.ceramic.shade' else 'calibre_id'
-        return bool(self.env['gt.ceramic.lot.profile'].with_context(active_test=False).search_count([(field, '=', self.id)], limit=1))
+        classified = self.env['gt.ceramic.lot.profile'].with_context(active_test=False).search_count([(field, '=', self.id)], limit=1)
+        # Private existence-only protection: configuration managers may lack sales access.
+        confirmed = self.env['gt.ceramic.requirement'].sudo().search_count([
+            ('company_id', '=', self.company_id.id), ('ceramic_' + field, '=', self.id)], limit=1)
+        return bool(classified or confirmed)
 
     def write(self, vals):
         self._authorize_configuration(self.company_id.ids)

@@ -508,6 +508,10 @@ class TestPhase2(CeramicCase):
         self.product.write({'name': 'New Display Name', 'default_code': 'NEW-REF'})
         self.assertEqual(json.loads(line.ceramic_snapshot), data)
         self.assertEqual(data['product_name'], 'Ceramic Test Tile')
+        unused = self.env['gt.ceramic.shade'].create({'company_id': self.company.id, 'code': 'COMMITTED', 'name': 'Committed'})
+        second = self.confirmed(ceramic_shade_id=unused.id)
+        self.assertEqual(json.loads(second.ceramic_snapshot)['customer_requirement']['shade_code'], 'COMMITTED')
+        self.reject(lambda: unused.with_user(self.manager).write({'code': 'REDEFINED'}))
 
     def test_archived_selection_and_historical_reference(self):
         line = self.confirmed(ceramic_shade_id=self.shade.id)

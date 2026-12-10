@@ -2,5 +2,6 @@ __pycache__/
 *.pyc
 .test/*.conf
 .test/data/
+.test/p2data/
 .test/*.log
 .test/*.json

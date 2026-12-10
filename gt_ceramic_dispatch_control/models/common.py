@@ -84,6 +84,8 @@ class CeramicConfiguration(models.AbstractModel):
         self.check_access('read')
         self._authorize_configuration([company.id])
         domain = [('product_id', '=', product.id), ('company_id', '=', company.id)]
+        if not lot and self.env['gt.ceramic.requirement'].sudo().search_count(domain, limit=1):
+            return True
         if lot:
             domain += [('lot_id', '=', lot.id)]
         if self.env['stock.quant'].sudo().search_count(domain + ['|', ('quantity', '!=', 0), ('reserved_quantity', '!=', 0)], limit=1):
