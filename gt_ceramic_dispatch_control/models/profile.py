@@ -42,13 +42,17 @@ class CeramicProfile(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        self._authorize_configuration([vals.get('company_id', self.env.company.id) for vals in vals_list])
+        defaults = self.default_get(['company_id', 'stock_mode'])
         prepared = []
         for original in vals_list:
             vals = dict(original)
-            company = self.env['res.company'].browse(vals.get('company_id', self.env.company.id))
-            vals.setdefault('loose_pieces_allowed', company.ceramic_default_loose_pieces if vals.get('stock_mode', 'piece') == 'piece' else False)
+            vals.setdefault('company_id', defaults.get('company_id'))
+            vals.setdefault('stock_mode', defaults.get('stock_mode', 'piece'))
             prepared.append(vals)
+        self._authorize_configuration([vals['company_id'] for vals in prepared])
+        for vals in prepared:
+            company = self.env['res.company'].browse(vals['company_id'])
+            vals.setdefault('loose_pieces_allowed', company.ceramic_default_loose_pieces if vals.get('stock_mode', 'piece') == 'piece' else False)
         return super().create(prepared)
 
     @api.onchange('company_id', 'stock_mode')

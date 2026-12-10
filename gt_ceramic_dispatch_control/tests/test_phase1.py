@@ -50,6 +50,13 @@ class TestPhase1(CeramicCase):
         p.stock_mode = 'piece'
         p._onchange_packaging_defaults()
         self.assertTrue(p.loose_pieces_allowed)
+        other_product = self.product.copy({'name': 'Context Company Default Tile'})
+        context_profile = self.env['gt.ceramic.profile'].with_user(self.manager).with_context(
+            allowed_company_ids=self.manager.company_ids.ids, default_company_id=self.other_company.id).create({
+                'product_id': other_product.id, 'length_mm': 600, 'width_mm': 600,
+                'pieces_per_box': 4, 'boxes_per_pallet': 40})
+        self.assertEqual(context_profile.company_id, self.other_company)
+        self.assertTrue(context_profile.loose_pieces_allowed)
 
     def test_p1_t05_dimensions(self):
         for vals in ({'length_mm': 0}, {'width_mm': -1}, {'thickness_mm': -1}):
@@ -318,6 +325,11 @@ class TestPhase1(CeramicCase):
         wizard._onchange_company()
         self.assertTrue(wizard.new_loose_pieces)
         self.assert_rejected(lambda: self.env['res.company'].with_user(self.operator).create({'name': 'Denied Company', 'ceramic_display_area_unit': 'ft2'}), AccessError)
+        standard_admin = self.make_user('ceramic_standard_admin', 'auditor')
+        standard_admin.write({'group_ids': [Command.link(self.env.ref('base.group_system').id)]})
+        self.assertFalse(standard_admin.has_group('gt_ceramic_dispatch_control.group_configuration_manager'))
+        self.assert_rejected(lambda: self.env['res.company'].with_user(standard_admin).with_context(
+            default_ceramic_display_area_unit='ft2').create({'name': 'Denied Context Preferences'}), AccessError)
         self.assert_rejected(lambda: wizard.with_user(self.auditor).action_save(), AccessError)
         wizard.company_id = self.other_company
         self.assert_rejected(lambda: wizard.action_save(), AccessError)

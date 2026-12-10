@@ -15,7 +15,8 @@ class ResCompany(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        if any(any(key.startswith('ceramic_') for key in vals) for vals in vals_list):
+        if (any(any(key.startswith('ceramic_') for key in vals) for vals in vals_list)
+                or any(key.startswith('default_ceramic_') for key in self.env.context)):
             if not self.env.su and not self.env.user.has_group('gt_ceramic_dispatch_control.group_configuration_manager'):
                 raise AccessError(_('Only a Ceramic Configuration Manager may supply ceramic company preferences.'))
         return super().create(vals_list)
