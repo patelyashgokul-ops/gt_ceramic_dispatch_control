@@ -62,6 +62,8 @@ class Planning(models.TransientModel):
 
     def _availability(self):
         line = self._authorize_source()
+        if self.move_id and (self.move_id.restrict_partner_id or self.move_id.picking_id.owner_id):
+            raise ValidationError(_('Owner-restricted delivery availability is not supported by this planner. Review the standard owner-specific inventory instead.'))
         line._validate_requirement()
         if not line.ceramic_controlled:
             raise ValidationError(_('No ceramic configuration exists for this company and product.'))

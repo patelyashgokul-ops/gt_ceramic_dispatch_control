@@ -568,6 +568,10 @@ class TestPhase2(CeramicCase):
         self.env['stock.quant']._update_available_quantity(self.product, self.warehouse.lot_stock_id, 12, lot_id=self.lot, owner_id=owner)
         self.env['stock.quant']._update_available_quantity(self.product, self.env.ref('stock.stock_location_customers'), 20, lot_id=self.lot)
         self.assertEqual(self.planning(self.sale())._availability(), [])
+        self.add_stock(quantity=8)
+        line = self.confirmed()
+        line.move_ids.restrict_partner_id = owner
+        self.reject(lambda: self.planning(line, move_id=line.move_ids.id)._availability())
 
     def test_summary_quantities_and_packaging(self):
         line = self.confirmed()
