@@ -36,10 +36,10 @@ class ExceptionRecord(models.Model):
     warehouse_id = fields.Many2one(related='dispatch_id.warehouse_id', store=True, index=True)
     partner_id = fields.Many2one(related='dispatch_id.partner_id', store=True, index=True)
     line_id = fields.Many2one('gt.ceramic.dispatch.line', ondelete='restrict', index=True)
-    product_id = fields.Many2one(related='line_id.product_id', store=True, index=True)
-    lot_id = fields.Many2one(related='line_id.lot_id', store=True, index=True)
-    shade = fields.Char(related='line_id.shade', store=True, index=True)
-    calibre = fields.Char(related='line_id.calibre', store=True, index=True)
+    product_id = fields.Many2one('product.product', readonly=True, index=True)
+    lot_id = fields.Many2one('stock.lot', readonly=True, index=True)
+    shade = fields.Char(readonly=True, index=True)
+    calibre = fields.Char(readonly=True, index=True)
     code = fields.Char(required=True, index=True)
     severity = fields.Selection([('hard', 'Hard block'), ('concession', 'Concession eligible'), ('warning', 'Warning')], required=True, index=True)
     state = fields.Selection([('open', 'Unresolved'), ('corrected', 'Corrected'), ('accepted', 'Accepted by consumed concession')], default='open', required=True, index=True)
@@ -49,6 +49,7 @@ class ExceptionRecord(models.Model):
     explanation = fields.Char()
     expected = fields.Char()
     observed = fields.Char()
+    difference = fields.Float(string='Difference (per mismatch, original unit)')
     quantity = fields.Float(string='Affected Stock Units (per mismatch)')
     occurrence_key = fields.Char(required=True)
     concession_ids = fields.One2many('gt.ceramic.concession', 'exception_id')
@@ -91,7 +92,8 @@ class Concession(models.Model):
     code = fields.Char(related='exception_id.code', store=True, index=True)
     quantity = fields.Float(readonly=True, string='Requested Stock Units')
     requested_by = fields.Many2one('res.users', readonly=True, required=True)
-    manager_id = fields.Many2one('res.users', string='Assigned Manager')
+    manager_id = fields.Many2one('res.users', string='Assigned Manager',
+        domain=lambda self: [('active', '=', True), ('group_ids', 'in', self.env.ref('gt_ceramic_dispatch_control.group_dispatch_manager').ids), ('company_ids', 'in', self.env.companies.ids)])
     reason = fields.Text(string='Business Reason')
     decision_notes = fields.Text(groups='gt_ceramic_dispatch_control.group_dispatch_manager')
     state = fields.Selection([(v, v.title()) for v in ('draft', 'submitted', 'approved', 'rejected', 'withdrawn', 'invalidated', 'consumed')], default='draft', required=True, readonly=True, index=True)
@@ -145,7 +147,8 @@ class Concession(models.Model):
             if set(vals) - {'exception_id', 'manager_id', 'reason'}:
                 raise AccessError(_('Concession scope and provenance are derived from the mismatch.'))
             issue = self.env['gt.ceramic.exception'].browse(vals.get('exception_id')).exists()
-            issue.ensure_one()
+            if len(issue) != 1:
+                raise ValidationError(_('Select an available concession-eligible mismatch.'))
             issue.check_access('read')
             issue.dispatch_id._lock()
             if not any(self.env.user.has_group('gt_ceramic_dispatch_control.group_' + r) for r in ('warehouse_operator', 'dispatch_inspector', 'dispatch_manager')):
@@ -256,6 +259,10 @@ class DispatchAuthorization(models.Model):
         active = set()
         for result in rows:
             line = self.env['gt.ceramic.dispatch.line'].browse(result['record_ids']) if result['model'] == 'gt.ceramic.dispatch.line' else self.env['gt.ceramic.dispatch.line']
+            observed = self.env['gt.ceramic.dispatch.observation'].browse(result['record_ids']) if result['model'] == 'gt.ceramic.dispatch.observation' else self.env['gt.ceramic.dispatch.observation']
+            if len(observed) == 1:
+                line = observed.line_id
+            source = observed if len(observed) == 1 else line
             eligible = result.get('concession_eligible', False)
             key = fingerprint({k: result.get(k) for k in ('code', 'model', 'record_ids', 'expected', 'observed', 'requirement_id')})
             active.add(key)
@@ -264,6 +271,10 @@ class DispatchAuthorization(models.Model):
                 'state': 'open', 'detected_at': fields.Datetime.now(), 'corrected_at': False,
                 'explanation': result['explanation'], 'expected': json.dumps(result.get('expected')),
                 'observed': json.dumps(result.get('observed')), 'quantity': line.quantity if len(line) == 1 else 0,
+                'difference': result.get('difference') or 0,
+                'product_id': source.product_id.id if len(source) == 1 else False,
+                'lot_id': source.lot_id.id if len(source) == 1 else False,
+                'shade': source.shade if len(source) == 1 else False, 'calibre': source.calibre if len(source) == 1 else False,
                 'occurrence_key': key}
             if key not in by_key:
                 # Trusted, fully derived records only; no elevated source retrieval.

@@ -260,6 +260,13 @@ class ManagementReporting(models.Model):
         for company, warehouse, boxes, area in line_model._read_group(scope['lines'],
                 ['company_id', 'warehouse_id'], ['full_boxes:sum', 'area_sqm:sum']):
             warehouses[(company.id, warehouse.id)].update(full_boxes=boxes, area_sqm=area)
+        for company, warehouse, count in self.env['gt.ceramic.shipment.pallet']._read_group(pallet_domain, ['company_id', 'warehouse_id'], ['__count']):
+            warehouses[(company.id, warehouse.id)]['actual_pallets'] = count
+        if scope['material']:
+            populated = {(company.id, warehouse.id) for company, warehouse, count in self.env['gt.ceramic.shipment.pallet']._read_group(pallet_domain, ['company_id', 'warehouse_id'], ['__count'])}
+            for key, row in warehouses.items():
+                if key not in populated:
+                    row['actual_pallets'] = 0
         for company, warehouse, count in mismatch_model._read_group(scope['mismatch'], ['company_id', 'warehouse_id'], ['picking_id:count_distinct']):
             if (company.id, warehouse.id) in warehouses:
                 warehouses[(company.id, warehouse.id)]['mismatch_deliveries'] = count

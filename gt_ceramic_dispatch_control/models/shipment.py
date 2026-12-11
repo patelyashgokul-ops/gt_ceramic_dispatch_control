@@ -266,6 +266,7 @@ class PalletSnapshot(models.Model):
     company_id = fields.Many2one(related='shipment_id.company_id', store=True, index=True)
     picking_id = fields.Many2one(related='shipment_id.picking_id', store=True, index=True)
     partner_id = fields.Many2one(related='shipment_id.partner_id', store=True, index=True)
+    warehouse_id = fields.Many2one(related='shipment_id.warehouse_id', store=True, index=True)
     completed_at = fields.Datetime(related='shipment_id.completed_at', store=True, index=True)
     identifier = fields.Char(required=True)
     package_id = fields.Many2one('stock.package', ondelete='restrict')
