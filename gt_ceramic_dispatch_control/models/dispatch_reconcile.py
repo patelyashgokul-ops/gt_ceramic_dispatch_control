@@ -40,6 +40,14 @@ class Reconciliation(models.AbstractModel):
         metadata = self.env['gt.ceramic.lot.profile'].with_context(active_test=False).search([
             ('company_id', '=', doc.company_id.id), ('lot_id', 'in', lines.lot_id.ids)])
         by_lot = {r.lot_id.id: r for r in metadata}
+        known_codes = {
+            'shade': set(self.env['gt.ceramic.shade'].with_context(active_test=False).search([
+                ('company_id', '=', doc.company_id.id), ('code', 'in', obs.mapped('shade'))]).mapped('code')),
+            'calibre': set(self.env['gt.ceramic.calibre'].with_context(active_test=False).search([
+                ('company_id', '=', doc.company_id.id), ('code', 'in', obs.mapped('calibre'))]).mapped('code')),
+            'batch': set(self.env['gt.ceramic.lot.profile'].with_context(active_test=False).search([
+                ('company_id', '=', doc.company_id.id), ('production_batch', 'in', obs.mapped('batch'))]).mapped('production_batch')),
+        }
         by_line = defaultdict(lambda: self.env['gt.ceramic.dispatch.observation'])
         for observation in obs:
             line = observation.line_id
@@ -58,7 +66,8 @@ class Reconciliation(models.AbstractModel):
                         issue('MISSING_OBSERVED_METADATA', observation, line[field], value, requirement=line.requirement_id)
                     elif value != line[field]:
                         issue(code, observation, line[field], value, requirement=line.requirement_id)
-                        issue('UNKNOWN_OBSERVED_CODE', observation, line[field], value, requirement=line.requirement_id)
+                        if value not in known_codes[field]:
+                            issue('UNKNOWN_OBSERVED_CODE', observation, line[field], value, requirement=line.requirement_id)
             if not observation.packaging_snapshot or observation.raw_product:
                 issue('UNSUPPORTED_CONFIGURATION', observation, explanation='Unresolved observation has no trusted confirmed packaging mapping.')
             if not observation.reviewed_by:

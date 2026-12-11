@@ -616,6 +616,9 @@ class TestPhase3(CeramicCase):
                 lots.append(lot)
             move = moves[index]
             move._do_unreserve()
+            # Unreservation deliberately retains explicitly picked execution.
+            # Replace the one initial prepared fixture row before adding 30 rows.
+            move.move_line_ids.unlink()
             self.env['stock.move.line'].create([{'picking_id': picking.id, 'move_id': move.id,
                 'product_id': product.id, 'lot_id': lot.id, 'uom_id': product.uom_id.id, 'quantity': 4,
                 'picked': True, 'location_id': picking.location_id.id, 'location_dest_id': picking.location_dest_id.id}
