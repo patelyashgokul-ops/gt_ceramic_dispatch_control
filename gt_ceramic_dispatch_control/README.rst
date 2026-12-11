@@ -1,12 +1,13 @@
-Ceramic Dispatch Control — Phase 2
+Ceramic Dispatch Control — Phase 3
 ==================================
 
 Copyright 2026 Golok Technology. OPL-1. Support: patelyash.gokul@gmail.com
 
 This addon implements company-specific packaging, shade/calibre masters, lot
 classification, sales requirements, immutable requirement revisions, advisory lot
-availability and previous customer delivery matching. It does not block delivery
-completion. No operational demonstration records are installed.
+availability, previous delivery matching and independent physical dispatch
+inspection. It does not block delivery completion. No operational demonstration
+records are installed.
 
 Configuration workflow
 ----------------------
@@ -80,8 +81,8 @@ No actual physical pallet count is returned or persisted.
 ``profile.configuration_snapshot()`` returns immutable canonical JSON containing
 the product/reference, company, dimensions, pieces per box, effective coverage,
 boxes per pallet, stock mode, loose-piece rule and verified UoM metadata. Later
-sales confirmation stores its own snapshot on each requirement revision. No
-verified historical dispatch snapshots are created. Area calculations never
+sales confirmation stores its own snapshot on each requirement revision. Phase 3 separately creates protected physical verification snapshots; these do
+not represent completed stock shipments. Area calculations never
 change standard inventory quantities.
 
 Company settings
@@ -111,10 +112,10 @@ addon contains original extension code under OPL-1 and does not copy or modify
 Odoo core or vendor sources. There is no Enterprise, OCA or external Python
 runtime dependency. Tests use the environment's existing PostgreSQL/XML drivers.
 
-Deferred to later phases: reservation policies, dispatch
-documents, loading and physical pallet reconciliation, mismatches, approvals,
-final validation gate, dashboards, packing-list PDF, barcode/manufacturing
-integration, portal and release packaging. Development stops after Phase 2.
+Deferred to later phases: final dispatch blocking and authorization, manager
+concessions, dashboards, packing-list PDF, scanner/OCR/manufacturing integration,
+portal and release packaging. Phase 3 adds inspection and diagnostic discrepancies
+only. No final stock completion gate or manager approval is provided.
 
 Sales requirements and revisions
 --------------------------------
@@ -194,3 +195,84 @@ disposable database for installation, executes every Phase 1/2 test method,
 and runs an independent-connection PostgreSQL revision race. Logs/configuration
 and machine-readable evidence remain under .test/. See PHASE2_REPORT.rst there
 and REQUIREMENTS_TRACEABILITY.rst for the final verification boundaries.
+
+
+Physical dispatch inspection (Phase 3)
+-------------------------------------
+
+Use an open confirmed outgoing customer Delivery Order with ceramic-controlled
+products and confirmed ceramic requirements. In standard Detailed Operations,
+record the actual prepared quantities/lots and mark them Picked. Reserved stock
+alone is not a physical observation. Click Prepare Ceramic Inspection; repeating
+this action opens the same current revision. Read-only view loading creates no
+operational documents.
+
+The Warehouse Operator starts preparation, assigns an independent inspector,
+and records physical full boxes, loose pieces and manufacturer shade, calibre
+and batch codes. Select the matching prepared line explicitly to use its
+confirmed packaging snapshot. Unexpected products/lots and unknown printed codes
+remain recordable. Unknown products retain raw counts without invented stock
+conversions or area. No shade, calibre or stock lot is created from a lookup.
+Product barcode, lot/package name and physical pallet identifier lookups use
+exact accessible matches through ``dispatch.lookup_identifier(kind, value)``;
+ambiguous results require selection. Native text/count fields accept ordinary
+keyboard input and keyboard-wedge scanners. No camera, GS1 parser, Enterprise
+Barcode or scanner SDK is included.
+
+Create identified physical pallets or leave permitted stock unpalletized. The
+actual pallet count is the number of identified records, independent from the
+box-based estimate. Identifiers are trimmed and uppercased, preserving leading
+zeros, punctuation and internal spaces. Duplicate pallet/package identities are
+rejected within a revision and across active company claims. Historical identity
+reuse is allowed after cancellation, supersession or completed movement. Creating
+an inspection pallet never creates, reserves, moves or repacks standard stock.
+
+For a standard ``stock.package``, select Source or Destination Package explicitly.
+The package must occur on picked outbound operations in that role. Contents are
+compared to this picking's ceramic execution scope, never all warehouse quants.
+Ordinary products in a mixed delivery/package remain outside ceramic inspection.
+Nested package/container layouts and consignment scope are explicitly unsupported.
+Mixed-product physical pallets retain product/lot reconciliation; their capacity
+is reported as not evaluated without a trusted applicable capacity rule.
+Single-product pallets use the confirmed boxes-per-pallet capacity. Partial fills
+are permitted. Require All Stock Must Be Palletized where that workflow applies.
+
+Attach private evidence through standard chatter attachments before submission.
+Submission freezes operator observations, pallets and evidence. The assigned
+inspector must be different from the preparing/submitting/recording users. They
+enter independent product, lot, counts and printed codes, then Confirm Independent
+Recount on every observation. Inspector values remain separate from the operator's
+values. Complete the 12 loading checklist items. Failed items need a reason;
+Not Applicable needs both a reason and an actually irrelevant supported item.
+Recounts and checklist outcomes are protected after they are confirmed.
+
+Record Inspection Outcome evaluates discrepancies. Complete Physical Verification
+rechecks everything under lock and creates one immutable scalar JSON snapshot.
+A verified inspection does not validate the Delivery Order. Shortages, overages,
+wrong lots/codes, offsetting lot differences, inspector differences, missing
+metadata, pallet/package differences and incomplete/failed checklists prevent
+verification. No manager concession button exists.
+
+Freshness compares canonical SHA-256 material inputs. The form/list exposes a
+read-only freshness status; Check Freshness records the stale transition.
+Verification always rechecks server-side. Cosmetic product names and chatter do
+not invalidate a verification. Material corrections after submission require a
+manager to enter a reason and Create Correction Revision. The old record,
+observations, discrepancies, attachments and snapshot remain intact; the new
+revision starts Draft with a fresh checklist and no copied inspection pass.
+
+A partial delivery compares current picked execution, not the original full order.
+Standard backorders retain requirement references but copy no dispatch inspection,
+pallets or pass status. Standard cancellation preserves history and releases active
+claims. The app uses a company serialization anchor followed by picking/dispatch
+locks plus database uniqueness, and relies on normal Odoo transaction retries.
+This deliberately serializes concurrent ceramic inspection writes within a company;
+large-scale throughput beyond the measured fixture has not been benchmarked.
+Application methods never commit manually.
+
+Phase 3 validation uses ``.test/run_phase3.py`` (continuity, upgrade, fresh),
+``.test/concurrency_phase3.py`` and ``.test/verify_source_phase3.py``. These tools
+create/use only recorded disposable databases. Read ``.test/PHASE3_REPORT.rst``
+for exact final run counts, source revision, limitations and acceptance status.
+Backend UI-contract verification is distinct from visual browser/CSS/responsive
+rendering. Computer Use and screenshots are not used. No release ZIP is created.
