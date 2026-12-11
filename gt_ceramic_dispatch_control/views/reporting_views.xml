@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_inspection_dashboard" model="ir.actions.client">
+        <field name="name">Inspection Dashboard</field>
+        <field name="tag">gt_ceramic_dispatch_control.inspection_dashboard</field>
+    </record>
+    <menuitem id="menu_inspection_dashboard" name="Dashboard" parent="menu_ceramic_root" action="action_inspection_dashboard" sequence="1" groups="gt_ceramic_dispatch_control.group_warehouse_operator,gt_ceramic_dispatch_control.group_dispatch_inspector,gt_ceramic_dispatch_control.group_dispatch_manager,gt_ceramic_dispatch_control.group_sales_user,gt_ceramic_dispatch_control.group_auditor"/>
+    <record id="view_inspection_queue_list" model="ir.ui.view">
+        <field name="name">gt.ceramic.dispatch.inspection.queue.list</field><field name="model">gt.ceramic.dispatch</field><field name="priority">60</field>
+        <field name="arch" type="xml"><list create="0" edit="0" delete="0" decoration-warning="inspection_overdue">
+            <field name="picking_id"/><field name="partner_id"/><field name="warehouse_id"/><field name="scheduled_date"/><field name="name"/>
+            <field name="operator_id"/><field name="inspector_id"/><field name="submitted_at"/><field name="inspection_wait_hours" sum=""/>
+            <field name="state" widget="badge"/><field name="inspection_boxes"/><field name="actual_pallet_count"/><field name="inspection_overdue"/>
+            <field name="company_id" groups="base.group_multi_company"/>
+        </list></field>
+    </record>
+    <record id="view_inspection_queue_search" model="ir.ui.view">
+        <field name="name">gt.ceramic.dispatch.inspection.queue.search</field><field name="model">gt.ceramic.dispatch</field>
+        <field name="arch" type="xml"><search>
+            <field name="picking_id"/><field name="partner_id"/><field name="warehouse_id"/><field name="company_id"/><field name="inspector_id"/>
+            <filter name="assigned_to_me" string="Assigned to Me" domain="[('inspector_id', '=', uid)]"/>
+            <filter name="unassigned" string="Unassigned Inspection" domain="[('inspector_id', '=', False)]"/>
+            <filter name="waiting" string="Awaiting Inspection" domain="[('state', '=', 'awaiting_inspection')]"/>
+            <filter name="overdue" string="Overdue Scheduled Dispatch" domain="[('picking_id.scheduled_date', '&lt;', datetime.datetime.now())]"/>
+            <group><filter name="warehouse" string="Warehouse" context="{'group_by': 'warehouse_id'}"/><filter name="company" string="Company" context="{'group_by': 'company_id'}"/><filter name="customer" string="Customer" context="{'group_by': 'partner_id'}"/></group>
+        </search></field>
+    </record>
+    <record id="action_dispatch_inspection" model="ir.actions.act_window">
+        <field name="view_id" ref="view_inspection_queue_list"/><field name="search_view_id" ref="view_inspection_queue_search"/>
+        <field name="domain">[('state', '=', 'awaiting_inspection'), ('is_current', '=', True), ('picking_id.state', 'not in', ['done', 'cancel'])]</field>
+    </record>
+    <record id="view_inspection_warehouse_pivot" model="ir.ui.view"><field name="name">gt.ceramic.dispatch.inspection.warehouse.pivot</field><field name="model">gt.ceramic.dispatch</field>
+        <field name="arch" type="xml"><pivot string="Physical Verification Workload"><field name="company_id" type="row"/><field name="warehouse_id" type="row"/><field name="state" type="col"/></pivot></field>
+    </record>
+    <record id="view_inspection_warehouse_graph" model="ir.ui.view"><field name="name">gt.ceramic.dispatch.inspection.warehouse.graph</field><field name="model">gt.ceramic.dispatch</field>
+        <field name="arch" type="xml"><graph string="Physical Verification Workload" type="bar"><field name="warehouse_id"/><field name="state"/></graph></field>
+    </record>
+    <record id="action_inspection_warehouse_analysis" model="ir.actions.act_window"><field name="name">Warehouse Inspection Analysis</field><field name="res_model">gt.ceramic.dispatch</field><field name="view_mode">pivot,graph,list,form</field><field name="domain">[('is_current', '=', True), ('state', 'not in', ['cancelled', 'superseded']), ('picking_id.state', 'not in', ['done', 'cancel'])]</field></record>
+    <menuitem id="menu_reporting" name="Reporting" parent="menu_ceramic_root" sequence="15" groups="gt_ceramic_dispatch_control.group_warehouse_operator,gt_ceramic_dispatch_control.group_dispatch_inspector,gt_ceramic_dispatch_control.group_dispatch_manager,gt_ceramic_dispatch_control.group_sales_user,gt_ceramic_dispatch_control.group_auditor"/>
+    <menuitem id="menu_inspection_warehouse_analysis" name="Warehouse Inspection Analysis" parent="menu_reporting" action="action_inspection_warehouse_analysis"/>
+</odoo>

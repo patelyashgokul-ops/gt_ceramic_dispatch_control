@@ -1,15 +1,20 @@
 {
     'name': 'Ceramic Dispatch Control',
-    'version': '20.0.3.0.0',
+    'version': '20.0.5.0.0',
     'author': 'Golok Technology',
     'support': 'patelyash.gokul@gmail.com',
     'category': 'Inventory/Inventory',
-    'summary': 'Ceramic requirements and independent physical dispatch inspection',
+    'summary': 'Ceramic requirements, physical inspection and operational inspection reporting',
     'license': 'OPL-1',
     'price': 199,
     'currency': 'USD',
     'depends': ['base', 'mail', 'stock', 'sale_stock'],
-    'data': ['security/security.xml', 'security/ir.access.csv', 'security/dispatch_security.xml', 'data/dispatch_sequence.xml', 'views/ceramic_views.xml', 'views/requirement_views.xml', 'views/dispatch_views.xml'],
+    'data': ['security/security.xml', 'security/ir.access.csv', 'security/dispatch_security.xml', 'data/dispatch_sequence.xml', 'views/ceramic_views.xml', 'views/requirement_views.xml', 'views/dispatch_views.xml', 'views/reporting_views.xml'],
+    'assets': {'web.assets_backend': [
+        'gt_ceramic_dispatch_control/static/src/inspection_dashboard.js',
+        'gt_ceramic_dispatch_control/static/src/inspection_dashboard.xml',
+        'gt_ceramic_dispatch_control/static/src/inspection_dashboard.scss',
+    ]},
     'application': True,
     'installable': True,
 }
