@@ -62,7 +62,7 @@ class RevisionWizard(models.TransientModel):
             if old._requirement_values() == values:
                 return {'type': 'ir.actions.act_window_close'}
             if old._outbound_lines():
-                raise ValidationError(_('Completed deliveries preserve this requirement baseline. Changes after shipment require the future concession workflow.'))
+                raise ValidationError(_('Completed deliveries preserve this requirement baseline. Keep confirmed requirements intact and use a shipment-specific concession for eligible customer deviations.'))
             from .sale_requirement import SaleLine
             super(SaleLine, line).write(values)
             line._validate_requirement(new_references=changed)
