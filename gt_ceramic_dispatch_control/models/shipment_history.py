@@ -139,6 +139,15 @@ class LotHistory(models.Model):
 
 class ProductHistory(models.Model):
     _inherit = 'product.product'
+    ceramic_control_profile_ids = fields.One2many('gt.ceramic.profile', 'product_id', context={'active_test': False},
+        groups='gt_ceramic_dispatch_control.group_reader')
+
+    def action_ceramic_configuration(self):
+        self.ensure_one()
+        self.check_access('read')
+        return {'type': 'ir.actions.act_window', 'name': _('Ceramic Product Configuration'),
+            'res_model': 'gt.ceramic.profile', 'view_mode': 'list,form',
+            'domain': [('product_id', '=', self.id), ('company_id', 'in', self.env.companies.ids)]}
 
     def action_ceramic_completed_history(self):
         self.ensure_one()
