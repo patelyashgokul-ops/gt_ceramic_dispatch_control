@@ -168,6 +168,8 @@ class Concession(models.Model):
             rec.dispatch_id._lock()
             if set(vals) == {'decision_notes'}:
                 rec._manager()
+                if rec.state != 'submitted':
+                    raise AccessError(_('Decision comments are immutable after the decision.'))
             elif rec.state != 'draft' or rec.requested_by != self.env.user:
                 raise AccessError(_('Only the requester can edit a draft concession.'))
         return super().write(vals)

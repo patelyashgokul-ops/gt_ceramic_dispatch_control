@@ -89,6 +89,12 @@ class PackingReport(models.AbstractModel):
 class ReportExecution(models.Model):
     _inherit = 'ir.actions.report'
 
+    def _render_qweb_pdf(self, report_ref, res_ids=None, data=None):
+        report = self._get_report(report_ref)
+        if report.report_name == 'gt_ceramic_dispatch_control.packing_list':
+            self.env['report.gt_ceramic_dispatch_control.packing_list']._get_report_values(res_ids, data)
+        return super()._render_qweb_pdf(report_ref, res_ids=res_ids, data=data)
+
     def _get_rendering_context(self, report, docids, data):
         if report.report_name == 'gt_ceramic_dispatch_control.packing_list':
             self.env['report.gt_ceramic_dispatch_control.packing_list']._get_report_values(docids, data)
