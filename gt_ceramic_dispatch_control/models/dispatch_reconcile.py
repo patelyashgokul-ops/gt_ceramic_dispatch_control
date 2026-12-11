@@ -8,7 +8,7 @@ class Reconciliation(models.AbstractModel):
     _name = 'gt.ceramic.reconciliation'
     _description = 'Deterministic Physical Dispatch Reconciliation'
 
-    def _reconcile(self, doc):
+    def _reconcile(self, doc, readonly=False):
         doc.ensure_one()
         doc._authorize()
         results = []
@@ -21,7 +21,7 @@ class Reconciliation(models.AbstractModel):
                 'difference': observed - expected if isinstance(expected, (int, float)) and isinstance(observed, (int, float)) else None,
                 'requirement_id': requirement.id if requirement else False, 'at': timestamp})
 
-        if not doc.check_freshness():
+        if not (doc._current_freshness() if readonly else doc.check_freshness()):
             issue('STALE_DELIVERY_DATA', doc)
             return results
         obs = doc.observation_ids.sorted('id')
@@ -89,6 +89,15 @@ class Reconciliation(models.AbstractModel):
                 code = {'SHADE_MISMATCH': 'OBSERVED_SHADE_MISMATCH', 'CALIBRE_MISMATCH': 'OBSERVED_CALIBRE_MISMATCH',
                         'MISSING_LOT_METADATA': 'MISSING_CERAMIC_METADATA'}.get(match['reason_code'], 'UNSUPPORTED_CONFIGURATION')
                 issue(code, line, explanation=match['reason'], requirement=req)
+                if match['reason_code'] in ('SHADE_MISMATCH', 'CALIBRE_MISMATCH'):
+                    results[-1]['concession_eligible'] = True
+                # A shipment can deviate in both dimensions. Do not hide the
+                # second deviation behind the matching service's first reason.
+                if match['reason_code'] == 'SHADE_MISMATCH':
+                    required = req.ceramic_calibre_id.id or (baselines[req.id].get('calibre_ids') or [False])[0]
+                    if meta and required and meta.calibre_id.id != required:
+                        issue('OBSERVED_CALIBRE_MISMATCH', line, required, meta.calibre_id.id, requirement=req)
+                        results[-1]['concession_eligible'] = True
             actual = by_line[line.id].filtered(lambda o: o.lot_id == line.lot_id and not o.raw_lot)
             if not actual:
                 issue('MISSING_EXPECTED_LOT', line, line.lot_id.id, False, requirement=req)
