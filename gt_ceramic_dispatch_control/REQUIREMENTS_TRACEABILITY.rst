@@ -373,7 +373,7 @@ Exact results and per-criterion limitations: .test/phase5-acceptance-results.jso
 AC-34: Actual ceramic packing-list PDF
 --------------------------------------
 
-IMPLEMENTED; actual PDF/page checks pending
+IMPLEMENTED; native PDFs and every page PASSED
 
 Source: report/packing_list.xml, models/report_security.py, models/shipment.py
 
@@ -481,25 +481,25 @@ P5-T42: PASSED; TestPhase5Complete.test_mixed_product_pallet_quantities_do_not_m
 
 P5-T43: PASSED; TestPhase5Complete.test_loose_pieces_are_separate_and_unpalletized_is_not_a_pallet; 
 
-P5-T44: PENDING / NOT FULLY VERIFIED; TestPhase5Complete.test_customer_html_is_frozen_and_excludes_internal_evidence; pdf/render-results.json
+P5-T44: PASSED; TestPhase5Complete.test_customer_html_is_frozen_and_excludes_internal_evidence; pdf/render-results.json
 
-P5-T45: PENDING / NOT FULLY VERIFIED; TestPhase5Complete.test_packing_list_rejects_config_only_user_and_uncompleted; pdf/render-results.json
+P5-T45: PASSED; TestPhase5Complete.test_packing_list_rejects_config_only_user_and_uncompleted; pdf/render-results.json
 
-P5-T46: PENDING / NOT FULLY VERIFIED; TestPhase5Complete.test_customer_html_is_frozen_and_excludes_internal_evidence; pdf/render-results.json
+P5-T46: PASSED; TestPhase5Complete.test_customer_html_is_frozen_and_excludes_internal_evidence; pdf/render-results.json
 
-P5-T47: PENDING / NOT FULLY VERIFIED; TestPhase5Complete.test_customer_html_is_frozen_and_excludes_internal_evidence; pdf/render-results.json
+P5-T47: PASSED; TestPhase5Complete.test_customer_html_is_frozen_and_excludes_internal_evidence; pdf/render-results.json
 
-P5-T48: PENDING / NOT FULLY VERIFIED; TestPhase5Complete.test_real_100_box_manifest_example_and_pallet_reuse; pdf/render-results.json
+P5-T48: PASSED; TestPhase5Complete.test_real_100_box_manifest_example_and_pallet_reuse; pdf/render-results.json
 
-P5-T49: PENDING / NOT FULLY VERIFIED; TestPhase5Complete.test_real_100_box_manifest_example_and_pallet_reuse; pdf/render-results.json
+P5-T49: PASSED; TestPhase5Complete.test_real_100_box_manifest_example_and_pallet_reuse; pdf/render-results.json
 
-P5-T50: PENDING / NOT FULLY VERIFIED; TestPhase5Complete.test_real_100_box_manifest_example_and_pallet_reuse; pdf/render-results.json
+P5-T50: PASSED; TestPhase5Complete.test_real_100_box_manifest_example_and_pallet_reuse; pdf/render-results.json
 
-P5-T51: PENDING / NOT FULLY VERIFIED; TestPhase5Complete.test_mixed_product_pallet_quantities_do_not_multiply; pdf/render-results.json
+P5-T51: PASSED; TestPhase5Complete.test_mixed_product_pallet_quantities_do_not_multiply; pdf/render-results.json
 
-P5-T52: PENDING / NOT FULLY VERIFIED; TestPhase5Complete.test_loose_pieces_are_separate_and_unpalletized_is_not_a_pallet; pdf/render-results.json
+P5-T52: PASSED; TestPhase5Complete.test_loose_pieces_are_separate_and_unpalletized_is_not_a_pallet; pdf/render-results.json
 
-P5-T53: PENDING / NOT FULLY VERIFIED; TestPhase5Complete.test_customer_html_is_frozen_and_excludes_internal_evidence; pdf/render-results.json
+P5-T53: PASSED; TestPhase5Complete.test_customer_html_is_frozen_and_excludes_internal_evidence; pdf/render-results.json
 
 P5-T54: PASSED; TestPhase5Complete.test_mixed_product_pallet_quantities_do_not_multiply; 
 
@@ -527,7 +527,7 @@ P5-T65: PASSED; TestPhase5.test_refresh_is_read_only_and_not_dispatch_authorizat
 
 P5-T66: PASSED; TestPhase5Complete.test_immutable_snapshot_and_completed_stock; 
 
-P5-T67: PENDING / NOT FULLY VERIFIED; ; pdf/render-results.json
+P5-T67: PASSED; ; pdf/render-results.json
 
 P5-T68: PASSED; TestPhase5Complete.test_live_dashboard_is_bounded_and_performance_is_measured; 
 
