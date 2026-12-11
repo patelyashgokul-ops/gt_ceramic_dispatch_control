@@ -69,6 +69,30 @@ Browser/CSS/responsive/console checks are NOT TESTED. Computer Use was not used.
 PDF rendering/page inspection is NOT TESTED because the completed report is not
 implemented. Source API evidence: .test/phase5-source-verification.json.
 
+Final executed Phase 5 subset results
+------------------------------------
+
+Final source: Phase 1 (41), Phase 2 (76), Phase 3 (91) and Phase 5 subset (21)
+methods all executed: 229 passed, zero failed, zero errors. A separate final fresh
+installation executed all 21 Phase 5 methods successfully. Five non-rendering
+JavaScript component checks passed. Actual native backend JS/XML/SCSS bundle
+generation passed. Existing independent-transaction inspection races passed again
+on a separately created disposable clone, preserving the reusable regression DB.
+
+Full evidence and the exact logs are in .test/phase5-results.json,
+.test/phase5-final-evidence.json and .test/PHASE5_REPORT.rst. The 35 per-criterion
+records (source files, actual method identifiers, execution scope, UI boundary,
+limitations and release requirements) are in .test/phase5-acceptance-results.json.
+All 70 requested case identifiers are explicitly classified in
+.test/phase5-test-case-results.json; blocked and partially tested cases are not
+marked fully passed. Prior failed attempts remain in their original logs.
+
+Phase 5 remains INCOMPLETE / NOT READY FOR PHASE 6. Final readiness, concessions,
+completed shipment snapshots/reports and customer packing-list PDF are still
+blocked by the unavailable Phase 4 source. AC-33 is partial; AC-34 is blocked;
+AC-35 remains open. Visual browser/CSS/responsive and actual PDF rendering/page
+inspection remain unverified. No Computer Use or release archive was created.
+
 Scope: Phase 1 foundation, Phase 2 requirements/planning and Phase 3 physical
 inspection. Earlier-phase sections below retain their historical scope.
 Executed outcomes, exact databases, counts and limitations are recorded in
