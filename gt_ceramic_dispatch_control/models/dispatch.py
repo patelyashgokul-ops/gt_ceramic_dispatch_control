@@ -272,7 +272,7 @@ class Dispatch(models.Model):
             'inspector_boxes', 'inspector_loose', 'inspector_shade', 'inspector_calibre', 'inspector_batch',
             'reviewed_by', 'reviewed_at', 'inspection_notes', 'evidence_id', 'inspector_product_id', 'inspector_lot_id'], load=None),
             'pallets': [dict(p.read(['identifier', 'package_id', 'package_role', 'barcode', 'sequence', 'notes'], load=None)[0],
-                             package_name=p.package_id.name or False) for p in self.pallet_ids.sorted('id')],
+                             package_name=p.package_id.name or False, contents=p.contents) for p in self.pallet_ids.sorted('id')],
             'checklist': self.checklist_ids.sorted('id').read(['code', 'name', 'result', 'reason', 'checked_by', 'checked_at', 'evidence_id'], load=None),
             'require_pallets': self.require_pallets}
 
@@ -286,6 +286,7 @@ class Dispatch(models.Model):
                     'shade', 'calibre', 'batch', 'quantity', 'boxes', 'loose', 'area_sqm', 'area_sqft', 'estimated_pallets', 'packaging_snapshot']),
                 'physical': self._physical_data(), 'totals': self.totals, 'results': self.results,
                 'operator': self.operator_id.display_name, 'operator_id': self.operator_id.id,
+                'verification_notes': self.notes,
                 'inspector': self.inspector_id.display_name, 'submitted_by': self.submitted_by.id,
                 'prepared_at': str(self.prepared_at), 'submitted_at': str(self.submitted_at),
                 'planned_fingerprint': self.planned_fingerprint}
