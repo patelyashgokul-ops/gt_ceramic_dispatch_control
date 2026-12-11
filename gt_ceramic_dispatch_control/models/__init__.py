@@ -7,3 +7,4 @@ from . import dispatch_authorization, shipment
 from . import report_security
 from . import management_reporting
 from . import shipment_history
+from . import view_access

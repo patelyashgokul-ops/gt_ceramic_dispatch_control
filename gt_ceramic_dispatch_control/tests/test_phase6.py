@@ -1,6 +1,7 @@
 # Copyright 2026 Golok Technology. License OPL-1.
 """Release regressions for transaction boundaries and customer deviations."""
 from unittest.mock import patch
+from lxml import etree
 
 from odoo import Command
 from odoo.exceptions import ValidationError
@@ -30,6 +31,22 @@ class TestPhase6(CeramicCase):
     def setUp(self):
         super().setUp()
         self.metadata = self.make_metadata()
+
+    def test_additive_roles_keep_required_form_actions(self):
+        view = self.env['gt.ceramic.dispatch'].with_user(self.inspector).get_view(view_type='form')
+        buttons = etree.fromstring(view['arch']).xpath('//button/@name')
+        self.assertIn('action_verify', buttons)
+        self.assertIn('action_verify_for_concession', buttons)
+        self.assertNotIn('action_start', buttons)
+        view = self.env['gt.ceramic.concession'].with_user(self.dispatch_manager).get_view(view_type='form')
+        buttons = etree.fromstring(view['arch']).xpath('//button/@name')
+        self.assertIn('action_approve', buttons)
+        self.assertIn('action_reject', buttons)
+        view = self.env['gt.ceramic.dispatch'].with_user(self.auditor).get_view(view_type='form')
+        buttons = etree.fromstring(view['arch']).xpath('//button/@name')
+        self.assertNotIn('action_verify', buttons)
+        self.assertNotIn('action_start', buttons)
+        self.assertFalse(self.inspector.has_group('stock.group_stock_manager'))
 
     def test_consumption_failure_rolls_back_completed_stock_and_snapshot(self):
         doc, request, _ = self.approved_deviation()
