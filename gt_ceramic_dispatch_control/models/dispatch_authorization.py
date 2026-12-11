@@ -94,12 +94,13 @@ class Concession(models.Model):
     decision = fields.Selection([('approved', 'Approved'), ('rejected', 'Rejected')], readonly=True, index=True)
     decided_by = fields.Many2one('res.users', readonly=True)
     approval_fingerprint = fields.Char(readonly=True, groups='gt_ceramic_dispatch_control.group_dispatch_manager')
-    decision_hours = fields.Float(compute='_compute_decision_hours')
+    decision_hours = fields.Float(compute='_compute_decision_hours', store=True)
     approval_current = fields.Boolean(compute='_compute_approval_current', compute_sudo=False)
 
     def init(self):
         self.env.cr.execute("CREATE UNIQUE INDEX IF NOT EXISTS gt_concession_active_occurrence ON gt_ceramic_concession (exception_id) WHERE state IN ('draft','submitted','approved')")
 
+    @api.depends('requested_at', 'decided_at')
     def _compute_decision_hours(self):
         for rec in self:
             rec.decision_hours = max(0, (rec.decided_at - rec.requested_at).total_seconds() / 3600) if rec.decided_at and rec.requested_at else 0
