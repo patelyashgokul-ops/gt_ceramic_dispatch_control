@@ -356,7 +356,8 @@ class ReturnAnalysis(models.Model):
 
 class ShipmentPicking(models.Model):
     _inherit = 'stock.picking'
-    ceramic_shipment_ids = fields.One2many('gt.ceramic.shipment', 'picking_id', readonly=True, copy=False)
+    ceramic_shipment_ids = fields.One2many('gt.ceramic.shipment', 'picking_id', readonly=True, copy=False,
+        groups='gt_ceramic_dispatch_control.group_sales_user,gt_ceramic_dispatch_control.group_warehouse_operator,gt_ceramic_dispatch_control.group_dispatch_inspector,gt_ceramic_dispatch_control.group_dispatch_manager,gt_ceramic_dispatch_control.group_auditor')
 
     def _action_done(self):
         pending = self.filtered(lambda p: p.state != 'done')
