@@ -34,14 +34,51 @@ class TestPhase6(CeramicCase):
     def test_consumption_failure_rolls_back_completed_stock_and_snapshot(self):
         doc, request, _ = self.approved_deviation()
         before = self.env['stock.quant'].search([('product_id', '=', self.product.id)]).mapped('quantity')
-        with patch.object(type(request), '_consume', side_effect=ValidationError('Injected consumption failure')):
+        original = type(request)._consume
+        def consume_then_fail(records):
+            original(records)
+            raise ValidationError('Injected failure after concession consumption')
+        with patch.object(type(request), '_consume', consume_then_fail):
+            with self.assertRaises(ValidationError):
+                doc.picking_id.sudo()._action_done()
+        self.env.invalidate_all()
+        self.assertNotEqual(doc.picking_id.state, 'done')
+        self.assertEqual(request.state, 'approved')
+        self.assertEqual(request.exception_id.state, 'open')
+        self.assertFalse(self.env['gt.ceramic.shipment'].search([]))
+        self.assertEqual(self.env['stock.quant'].search([('product_id', '=', self.product.id)]).mapped('quantity'), before)
+
+    def test_failure_after_snapshot_creation_rolls_back_all_frozen_rows(self):
+        doc, request, _ = self.approved_deviation()
+        model = type(self.env['gt.ceramic.shipment'])
+        original = model._complete
+        def create_then_fail(records, picking, dispatch, capture):
+            original(records, picking, dispatch, capture)
+            raise ValidationError('Injected failure after snapshot persistence')
+        with patch.object(model, '_complete', create_then_fail):
+            with self.assertRaises(ValidationError):
+                doc.picking_id.sudo()._action_done()
+        self.env.invalidate_all()
+        self.assertNotEqual(doc.picking_id.state, 'done')
+        self.assertEqual(request.state, 'approved')
+        for model in ('gt.ceramic.shipment', 'gt.ceramic.shipment.line', 'gt.ceramic.shipment.content', 'gt.ceramic.shipment.pallet'):
+            self.assertFalse(self.env[model].search([]), model)
+
+    def test_post_completion_quantity_reconciliation_rolls_back(self):
+        doc, request, _ = self.approved_deviation()
+        model = type(self.env['gt.ceramic.shipment'])
+        original = model._capture
+        def corrupted(records, picking, dispatch):
+            capture = original(records, picking, dispatch)
+            capture['lines'][0]['quantity'] += 1
+            return capture
+        with patch.object(model, '_capture', corrupted):
             with self.assertRaises(ValidationError):
                 doc.picking_id.sudo()._action_done()
         self.env.invalidate_all()
         self.assertNotEqual(doc.picking_id.state, 'done')
         self.assertEqual(request.state, 'approved')
         self.assertFalse(self.env['gt.ceramic.shipment'].search([]))
-        self.assertEqual(self.env['stock.quant'].search([('product_id', '=', self.product.id)]).mapped('quantity'), before)
 
     def test_post_completion_lot_reconciliation_rolls_back(self):
         doc, request, _ = self.approved_deviation()
