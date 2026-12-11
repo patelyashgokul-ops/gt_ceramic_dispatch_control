@@ -9,7 +9,7 @@
         <section class="gt_filters mb-4" aria-label="Inspection filters">
             <label t-foreach="filterFields" t-as="field" t-key="field[0]">
                 <span t-esc="field[1]"/>
-                <select class="form-select" t-on-change="(ev) => this.changeFilter(field[0], ev)">
+                <select class="form-select" t-att-value="field[0] === 'company_ids' ? (state.filters.company_ids || [''])[0] : (state.filters[field[0]] || '')" t-on-change="(ev) => this.changeFilter(field[0], ev)">
                     <option value="" t-esc="field[0] === 'company_ids' ? 'Current active company' : 'All accessible'"/>
                     <option t-foreach="state.options[field[0]] || []" t-as="option" t-key="option.id" t-att-value="option.id" t-esc="option.code ? option.code + ' · ' + option.name : option.name"/>
                 </select>
@@ -23,6 +23,7 @@
         <t t-elif="state.data">
             <p class="text-muted"><span t-esc="state.data.companies.join(', ')"/> · Evaluated <time t-esc="state.data.evaluated_at"/> UTC</p>
             <p t-esc="state.data.scope"/>
+            <p class="text-muted" t-esc="state.data.freshness_scope"/>
             <div class="alert alert-warning" role="status" t-esc="state.data.unavailable"/>
             <section class="gt_cards mb-4" aria-label="Current verification counts">
                 <button class="gt_card" t-on-click="() => this.openDomain(state.data.domain)"><span>Open verifications</span><strong t-esc="state.data.total"/></button>
@@ -34,7 +35,7 @@
             </tbody></table></div></section>
             <section class="gt_panel"><h2>Independent inspection queue</h2><p>Waiting time starts at preparation submission. Overdue means the scheduled delivery date has passed.</p>
                 <div class="table-responsive"><table class="table"><thead><tr><th>Delivery / verification</th><th>Customer</th><th>Warehouse</th><th>Inspector</th><th>Waiting hours</th><th>Full boxes</th><th>Registered pallets</th><th>Schedule</th></tr></thead><tbody>
-                    <tr t-foreach="state.data.queue" t-as="row" t-key="row.id"><td><button class="btn btn-link p-0" t-on-click="() => this.openRecord(row.id)"><span t-esc="row.delivery"/> · <span t-esc="row.name"/></button></td><td t-esc="row.customer"/><td t-esc="row.warehouse"/><td t-esc="row.inspector"/><td t-esc="row.waiting_hours"/><td t-esc="row.boxes"/><td t-esc="row.pallets"/><td><span t-if="row.overdue" class="badge text-bg-warning">Overdue</span><span t-else="">Within schedule</span></td></tr>
+                    <tr t-foreach="state.data.queue" t-as="row" t-key="row.id"><td><button class="btn btn-link p-0" t-on-click="() => this.openRecord(row.id)"><span t-esc="row.delivery"/> · <span t-esc="row.name"/></button><div class="text-muted">Freshness: <span t-esc="row.freshness"/></div></td><td t-esc="row.customer"/><td t-esc="row.warehouse"/><td t-esc="row.inspector"/><td t-esc="row.waiting_hours"/><td t-esc="row.boxes"/><td t-esc="row.pallets"/><td><span t-if="row.overdue" class="badge text-bg-warning">Overdue</span><span t-elif="!row.schedule_known">No scheduled date</span><span t-else="">Within schedule</span></td></tr>
                 </tbody></table></div>
                 <p t-if="!state.data.queue.length">No inspections awaiting review in this page.</p>
                 <div class="d-flex gap-2"><button class="btn btn-secondary" t-att-disabled="!state.offset" t-on-click="() => this.page(-1)">Previous</button><button class="btn btn-secondary" t-att-disabled="!state.data.has_more" t-on-click="() => this.page(1)">Next</button><button class="btn btn-outline-primary" t-on-click="() => this.openDomain(state.data.inspection_domain)">Open full inspection queue</button></div>

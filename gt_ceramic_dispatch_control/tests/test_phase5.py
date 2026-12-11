@@ -174,6 +174,15 @@ class TestPhase5(CeramicCase):
         self.assertEqual(self.env.ref('gt_ceramic_dispatch_control.action_dispatch_inspection').view_id,
                          self.env.ref('gt_ceramic_dispatch_control.view_inspection_queue_list'))
 
+    def test_real_backend_asset_bundle_build(self):
+        bundle = self.env['ir.qweb']._get_asset_bundle('web.assets_backend')
+        javascript = bytes(bundle.js().raw).decode()
+        styles = b''.join(bytes(attachment.raw) for attachment in bundle.css()).decode()
+        self.assertIn('gt_ceramic_dispatch_control.inspection_dashboard', javascript)
+        self.assertIn('gt_ceramic_dispatch_control.InspectionDashboard', javascript)
+        self.assertIn('.gt_ceramic_dashboard', styles)
+        self.assertFalse(bundle.css_errors)
+
     def test_dashboard_returns_serializable_bounded_data_and_measurement(self):
         for _ in range(25):
             self.ready()

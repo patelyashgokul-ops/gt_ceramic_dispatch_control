@@ -140,7 +140,8 @@ class DispatchReporting(models.Model):
                 'submitted_at': fields.Datetime.to_string(doc.submitted_at),
                 'scheduled_date': fields.Datetime.to_string(doc.scheduled_date),
                 'waiting_hours': round(doc.inspection_wait_hours, 2), 'boxes': doc.inspection_boxes,
-                'pallets': doc.actual_pallet_count, 'overdue': doc.inspection_overdue})
+                'pallets': doc.actual_pallet_count, 'overdue': doc.inspection_overdue,
+                'schedule_known': bool(doc.scheduled_date)})
         # Evaluate only the page in real time; never transition records on a read.
         freshness = []
         for doc in records[:20]:
@@ -152,12 +153,16 @@ class DispatchReporting(models.Model):
             except Exception:
                 _logger.exception('Inspection freshness evaluation failed for dispatch %s', doc.id)
                 freshness.append({'id': doc.id, 'state': 'attention_required'})
+        status = {row['id']: row['state'] for row in freshness}
+        for row in rows:
+            row['freshness'] = status[row['id']]
         return {'evaluated_at': fields.Datetime.to_string(fields.Datetime.now()),
                 'companies': self.env['res.company'].browse((filters or {}).get('company_ids', [self.env.company.id])).mapped('display_name'),
                 'total': sum(card['count'] for card in cards), 'cards': cards, 'warehouses': list(warehouses.values()),
                 'queue': rows, 'has_more': len(records) > 20, 'offset': offset, 'freshness': freshness,
                 'domain': domain, 'inspection_domain': waiting,
                 'scope': 'Current open physical verification revisions; scheduled delivery dates in your timezone. Not final dispatch readiness.',
+                'freshness_scope': 'Cards show recorded workflow states. Queue freshness is evaluated live for the displayed page only; opening a verification rechecks freshness.',
                 'unavailable': 'Completed shipment and concession analytics require the missing Phase 4 source. Physical verification is not stock completion.'}
 
     @api.model

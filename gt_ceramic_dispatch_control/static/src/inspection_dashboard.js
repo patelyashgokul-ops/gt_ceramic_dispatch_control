@@ -3,6 +3,7 @@ import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { standardActionServiceProps } from "@web/webclient/actions/action_plugin";
 import { _t } from "@web/core/l10n/translation";
+import { user } from "@web/core/user";
 
 export class InspectionDashboard extends Component {
     static template = "gt_ceramic_dispatch_control.InspectionDashboard";
@@ -65,7 +66,7 @@ export class InspectionDashboard extends Component {
 
     async shortcut(event) {
         const { DateTime } = luxon;
-        const today = DateTime.local().startOf("day");
+        const today = DateTime.now().setZone(user.context.tz || "UTC").startOf("day");
         const mode = event.target.value;
         if (mode === "all") {
             delete this.state.filters.date_from;
