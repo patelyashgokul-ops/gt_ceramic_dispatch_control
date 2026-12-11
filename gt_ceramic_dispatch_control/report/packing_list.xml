@@ -54,10 +54,10 @@
                             <div class="col-2"><strong>Full boxes</strong><div t-field="o.full_boxes"/></div><div class="col-2"><strong>Loose pieces</strong><div t-field="o.loose_pieces"/></div><div class="col-2"><strong>Total pieces</strong><div t-field="o.total_pieces"/></div><div class="col-2"><strong>Area (<t t-out="area_unit"/>)</strong><div t-if="area_unit == 'm2'" t-field="o.area_sqm"/><div t-else="" t-field="o.area_sqft"/></div><div class="col-2"><strong>Actual physical pallets</strong><div t-field="o.actual_pallets"/></div><div class="col-2"><strong>Unpalletized boxes</strong><div t-field="o.unpalletized_boxes"/></div>
                         </div>
                         <h2 t-if="o.pallet_ids">Physical pallet manifest</h2>
-                        <t t-foreach="o.pallet_ids" t-as="pallet"><t t-set="contents" t-value="pallet.content_ids"/><t t-set="pallet_label" t-value="pallet.identifier"/><t t-call="gt_ceramic_dispatch_control.packing_contents"/></t>
+                        <t t-foreach="o.pallet_ids" t-as="pallet"><t t-call="gt_ceramic_dispatch_control.packing_contents" pallet_label="pallet.identifier" contents="pallet.content_ids" area_unit="area_unit"/></t>
                         <t t-set="pallet_label" t-value="False"/>
                         <t t-set="contents" t-value="o.content_ids.filtered(lambda c: not c.pallet_id)"/>
-                        <t t-if="contents"><div style="page-break-inside:avoid"><h2>Unpalletized stock</h2><t t-call="gt_ceramic_dispatch_control.packing_contents"/></div></t>
+                        <t t-if="contents"><div style="page-break-inside:avoid"><h2>Unpalletized stock</h2><t t-call="gt_ceramic_dispatch_control.packing_contents" pallet_label="False" contents="contents" area_unit="area_unit"/></div></t>
                     </div>
                 </t>
             </t>
