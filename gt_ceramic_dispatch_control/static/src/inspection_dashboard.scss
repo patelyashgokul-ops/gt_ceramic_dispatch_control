@@ -1,0 +1,16 @@
+.gt_ceramic_dashboard {
+    background: var(--o-view-background-color, #f5f7fa);
+    h1, h2 { color: #163b4b; }
+    h1 { font-size: 1.8rem; font-weight: 650; }
+    h2 { font-size: 1.2rem; }
+    .gt_filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1rem; }
+    .gt_filters label { display: grid; gap: .4rem; }
+    .gt_cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1rem; }
+    .gt_card, .gt_panel { background: var(--o-control-panel-background-color, #fff); border: 1px solid #cdd9df; border-radius: .7rem; padding: 1.25rem; }
+    .gt_card { display: flex; flex-direction: column; text-align: start; gap: .7rem; color: inherit; }
+    .gt_card strong { font-size: 2rem; color: #155469; }
+    .gt_card:hover { border-color: #155469; }
+    button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid #1987ad; outline-offset: 3px; }
+    th { white-space: nowrap; }
+    td { overflow-wrap: anywhere; }
+}

@@ -78,6 +78,8 @@ class DispatchReporting(models.Model):
         if line_domain:
             domain.append(('line_ids', 'any', line_domain))
         start, end = filters.get('date_from'), filters.get('date_to')
+        if any(v and (not isinstance(v, str) or len(v) != 10) for v in (start, end)):
+            raise ValidationError(_('Enter dates as YYYY-MM-DD.'))
         try:
             dates = [fields.Date.to_date(v) if v else None for v in (start, end)]
             if dates[0] and dates[1] and dates[0] > dates[1]:
@@ -91,6 +93,22 @@ class DispatchReporting(models.Model):
         except (ValueError, TypeError, OverflowError, pytz.Error) as exc:
             raise ValidationError(_('Enter a valid local date range.')) from exc
         return domain
+
+    @api.model
+    def get_inspection_filter_options(self, company_ids=None):
+        domain = self._reporting_domain({'company_ids': company_ids} if company_ids is not None else {})
+        companies = company_ids if company_ids is not None else [self.env.company.id]
+        def options(model, field, scope):
+            return [{'id': record.id, 'name': record.display_name} for record, in
+                    self.env[model]._read_group(scope, [field], [], limit=200) if record]
+        return {
+            'company_ids': [{'id': c.id, 'name': c.display_name} for c in self.env.companies],
+            'warehouse_id': options(self._name, 'warehouse_id', domain),
+            'customer_id': options(self._name, 'partner_id', domain),
+            'product_id': options('gt.ceramic.dispatch.line', 'product_id', [('dispatch_id', 'any', domain)]),
+            'shade_id': self.env['gt.ceramic.shade'].search_read([('company_id', 'in', companies)], ['id', 'name', 'code'], limit=200),
+            'calibre_id': self.env['gt.ceramic.calibre'].search_read([('company_id', 'in', companies)], ['id', 'name', 'code'], limit=200),
+        }
 
     @api.model
     def get_inspection_dashboard(self, filters=None, offset=0):
