@@ -384,7 +384,7 @@ Exact results and per-criterion limitations: .test/phase5-acceptance-results.jso
 AC-35: Installation/upgrade/regression and release verification
 ---------------------------------------------------------------
 
-OPEN: Phase 6 release-wide verification deferred; unavailable external Phase 4 upgrade NOT TESTED
+Phase 5 fresh installation, reconstructed operational Phase 4 upgrade and full regressions PASSED; final release-wide AC-35 completion deferred to Phase 6.
 
 Source: models/dispatch_authorization.py, models/shipment.py, models/shipment_history.py, models/report_security.py
 
