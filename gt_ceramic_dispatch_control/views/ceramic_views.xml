@@ -20,7 +20,7 @@
         <field name="arch" type="xml">
             <form>
                 <sheet>
-                    <div class="alert alert-info" role="status">Pallet values describe full pallets of boxes. Estimated box-based pallet counts never represent actual physical pallets. Physical pallet reconciliation is deferred.</div>
+                    <div class="alert alert-info" role="status">Pallet values describe full pallets of boxes. Estimated box-based pallet counts never represent actual physical pallets. Register and reconcile actual physical pallets during dispatch preparation.</div>
                     <group string="Product and Stock Interpretation">
                         <field name="product_id"/>
                         <field name="company_id"/>
@@ -247,7 +247,7 @@
                     <field name="new_area_unit"/>
                     <field name="policy"/>
                 </group>
-                <div class="alert alert-info" role="status">Defaults apply to new configuration. Dispatch matching enforcement is deferred to later phases.</div>
+                <div class="alert alert-info" role="status">Defaults apply to new configuration. Confirmed customer requirements govern dispatch matching; changing a default does not rewrite existing requirements.</div>
                 <footer>
                     <button name="action_save" type="object" string="Save" class="btn-primary"/>
                     <button string="Cancel" special="cancel"/>

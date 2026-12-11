@@ -134,7 +134,7 @@ class CeramicRequirement(models.Model):
         return {'established': True, 'provisional': False, 'conflict': bool(conflict),
                 'lot_ids': lots, 'shade_ids': sorted(shades), 'calibre_ids': sorted(calibres),
                 'reason_code': 'HISTORY_CONFLICT' if conflict else 'MATCH',
-                'reliability': 'Current lot metadata; no verified dispatch metadata snapshot exists in Phase 2.'}
+                'reliability': 'Legacy history uses current lot metadata; no controlled completed shipment snapshot is available.'}
 
     def evaluate_lot(self, lot):
         self.ensure_one()

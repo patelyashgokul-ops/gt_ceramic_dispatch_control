@@ -35,7 +35,7 @@
     <record id="view_planning_form" model="ir.ui.view">
         <field name="name">gt.ceramic.planning.form</field><field name="model">gt.ceramic.planning</field>
         <field name="arch" type="xml"><form string="Ceramic Planning">
-            <div class="alert alert-info" role="status">Availability is advisory and time-sensitive. History uses current lot metadata; Phase 2 has no verified dispatch metadata snapshots. No stock reservations are made by this planner.</div>
+            <div class="alert alert-info" role="status">Availability is advisory and time-sensitive. Legacy history uses current lot metadata and remains distinct from controlled completed shipment snapshots. No stock reservations are made by this planner.</div>
             <group><field name="sale_line_id"/><field name="company_id"/><field name="product_id"/><field name="requirement_id"/><field name="move_id"/>
                 <field name="mode"/><field name="warehouse_id" invisible="mode != 'availability'"/><field name="source_location_id" invisible="mode != 'availability'"/>
                 <field name="shipping_partner_id" invisible="mode != 'history'"/><field name="offset"/><field name="limit"/><field name="eligible_only"/><field name="reason_filter"/><field name="calculated_at"/></group>
