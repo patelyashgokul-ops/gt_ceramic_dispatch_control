@@ -441,7 +441,7 @@ P5-T22: PASSED; TestPhase5Complete.test_readiness_counts_unprepared_and_buckets_
 
 P5-T23: PASSED; TestPhase5Complete.test_concession_decision_durations_pending_population_and_history; 
 
-P5-T24: PENDING / NOT FULLY VERIFIED; TestPhase5Complete.test_hard_shortage_never_eligible_for_concession; phase5-exact-integration-results.json:scenario C
+P5-T24: PASSED; TestPhase5Complete.test_hard_shortage_never_eligible_for_concession; phase5-exact-integration-results.json:scenario C
 
 P5-T25: PASSED; TestPhase5Complete.test_mixed_product_pallet_quantities_do_not_multiply; 
 
