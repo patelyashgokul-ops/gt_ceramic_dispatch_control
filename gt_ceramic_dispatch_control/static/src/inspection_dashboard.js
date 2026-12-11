@@ -14,6 +14,7 @@ export class InspectionDashboard extends Component {
         this.action = useService("action");
         this.state = proxy({ loading: true, error: "", data: null, options: {}, filters: {}, offset: 0, period: "all", grain: "month", metric: "shipments" });
         this.sequence = 0;
+        this.optionSequence = {};
         this.filterFields = [
             ["company_ids", _t("Company")], ["warehouse_id", _t("Warehouse")],
             ["customer_id", _t("Customer")], ["product_id", _t("Product")],
@@ -49,7 +50,8 @@ export class InspectionDashboard extends Component {
         const value = event.target.value;
         if (key === "company_ids") {
             const { date_from, date_to } = this.state.filters;
-            this.state.filters = value ? { company_ids: [Number(value)] } : {};
+            const selected = event.target.selectedOptions ? Array.from(event.target.selectedOptions).map((option) => option.value).filter(Boolean).map(Number) : (value ? [Number(value)] : []);
+            this.state.filters = selected.length ? { company_ids: selected } : {};
             if (date_from) this.state.filters.date_from = date_from;
             if (date_to) this.state.filters.date_to = date_to;
         } else if (value) {
@@ -94,6 +96,17 @@ export class InspectionDashboard extends Component {
     async trendChange(key, event) {
         this.state[key] = event.target.value;
         await this.refresh();
+    }
+
+    async searchOptions(key, event) {
+        const request = (this.optionSequence[key] || 0) + 1;
+        this.optionSequence[key] = request;
+        try {
+            const choices = await this.orm.call("gt.ceramic.dispatch", "search_management_filter_options", [key, event.target.value, this.state.filters.company_ids || null]);
+            if (this.optionSequence[key] === request) this.state.options[key] = choices;
+        } catch {
+            if (this.optionSequence[key] === request) this.state.error = _t("Filter choices could not be loaded. Check access and try again.");
+        }
     }
 
     format(value) {

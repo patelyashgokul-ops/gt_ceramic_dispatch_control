@@ -144,6 +144,30 @@ class ManagementReporting(models.Model):
         return result
 
     @api.model
+    def search_management_filter_options(self, key, query='', company_ids=None):
+        scope = self._management_scope({'company_ids': company_ids} if company_ids is not None else {})
+        if key not in ('warehouse_id', 'customer_id', 'product_id', 'shade_id', 'calibre_id') or not isinstance(query, str) or len(query) > 100:
+            raise ValidationError(_('Invalid reporting filter search.'))
+        companies = scope['companies']
+        if key == 'customer_id' and not any(self.env.user.has_group('gt_ceramic_dispatch_control.group_' + r)
+                for r in ('warehouse_operator', 'dispatch_inspector', 'dispatch_manager', 'auditor')):
+            groups = self.env['sale.order']._read_group([('company_id', 'in', companies),
+                ('partner_id.commercial_partner_id.name', 'ilike', query)], ['partner_id'], [], limit=50)
+            records = self.env['res.partner'].browse(list({partner.commercial_partner_id.id for partner, in groups if partner}))
+        else:
+            model = {'warehouse_id': 'stock.warehouse', 'customer_id': 'res.partner', 'product_id': 'product.product',
+                     'shade_id': 'gt.ceramic.shade', 'calibre_id': 'gt.ceramic.calibre'}[key]
+            domain = [('company_id', 'in', companies)]
+            if key == 'customer_id':
+                domain = ['|', ('company_id', '=', False), ('company_id', 'in', companies), ('parent_id', '=', False)]
+            if key == 'product_id':
+                products = self.env['gt.ceramic.profile'].with_context(active_test=False).search([('company_id', 'in', companies)]).product_id
+                domain = [('id', 'in', products.ids)]
+            search = ['|', ('name', 'ilike', query), ('code', 'ilike', query)] if key in ('shade_id', 'calibre_id') else [('display_name', 'ilike', query)]
+            records = self.env[model].with_context(active_test=False).search(domain + search, limit=50)
+        return [{'id': record.id, 'name': record.display_name} for record in records]
+
+    @api.model
     def get_management_dashboard(self, filters=None, offset=0, grain='month', trend_metric='shipments'):
         scope = self._management_scope(filters)
         if type(offset) is not int or not 0 <= offset <= 1000000:
