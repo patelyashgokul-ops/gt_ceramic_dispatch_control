@@ -325,7 +325,7 @@ class Pallet(models.Model):
             if package.company_id and package.company_id != rec.company_id:
                 raise ValidationError(_('Package belongs to another company.'))
             if package.parent_package_id or package.child_package_ids or package.package_dest_id or package.child_package_dest_ids:
-                raise ValidationError(_('Nested or destination-container package layouts are unsupported in Phase 3.'))
+                raise ValidationError(_('Nested or destination-container package layouts are unsupported.'))
             key = 'package_id' if rec.package_role == 'source' else 'result_package_id'
             operations = rec.dispatch_id.picking_id.move_line_ids.filtered(lambda ml: ml[key] == package and ml.picked and ml.quantity > 0)
             if not operations:

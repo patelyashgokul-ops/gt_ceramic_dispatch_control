@@ -1,10 +1,10 @@
 {
     'name': 'Ceramic Dispatch Control',
-    'version': '20.0.5.1.0',
+    'version': '20.0.1.0.0',
     'author': 'Golok Technology',
     'support': 'patelyash.gokul@gmail.com',
     'category': 'Inventory/Inventory',
-    'summary': 'Ceramic inspection, dispatch authorization, shipment analytics and packing lists',
+    'summary': 'Prevent ceramic shipment mismatches through shade, calibre, box, pallet and independent dispatch verification controls.',
     'license': 'OPL-1',
     'price': 199,
     'currency': 'USD',

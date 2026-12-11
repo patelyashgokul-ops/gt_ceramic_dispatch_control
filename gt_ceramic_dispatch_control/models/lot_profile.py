@@ -40,7 +40,7 @@ class CeramicLotProfile(models.Model):
     def _check_metadata(self):
         for rec in self:
             if not rec.lot_id.company_id or rec.lot_id.company_id != rec.company_id:
-                raise ValidationError(_('Use a company-owned standard lot belonging to the metadata company. Shared lots are not supported in Phase 1.'))
+                raise ValidationError(_('Use a company-owned standard lot belonging to the metadata company. Shared lots are not supported.'))
             if rec.shade_id.company_id != rec.company_id or rec.calibre_id.company_id != rec.company_id:
                 raise ValidationError(_('Shade and calibre must belong to the lot profile company.'))
             profile = self.env['gt.ceramic.profile'].search([('company_id', '=', rec.company_id.id), ('product_id', '=', rec.product_id.id)], limit=1)

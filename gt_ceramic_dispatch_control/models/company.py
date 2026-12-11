@@ -11,7 +11,7 @@ class ResCompany(models.Model):
     ceramic_matching_policy = fields.Selection([
         ('shade_calibre', 'Same Shade and Calibre'), ('single_lot', 'Single Lot'),
         ('specific_lot', 'Specific Lot'), ('mixed', 'Explicit Mixed Lots Allowed'),
-    ], default='shade_calibre', required=True, string='Default Dispatch Matching Policy', help='Preference for later phases; Phase 1 does not enforce dispatch matching.')
+    ], default='shade_calibre', required=True, string='Default Dispatch Matching Policy', help='Default for new customer requirements. Confirmed requirements govern dispatch matching.')
 
     @api.model_create_multi
     def create(self, vals_list):

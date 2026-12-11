@@ -96,7 +96,7 @@ class CeramicProfile(models.Model):
             # Phase 1 deliberately accepts only the canonical Unit as the base UoM.
             if (rec.uom_id != self.env.ref('uom.product_uom_unit') or not rec.uom_id.active
                     or rec.uom_id.relative_uom_id or rec.uom_id.factor != 1.0):
-                raise ValidationError(_('Phase 1 supports only the standard Units base UoM. Select explicitly whether each unit represents a piece or a complete box.'))
+                raise ValidationError(_('Only the standard Units base UoM is supported. Select explicitly whether each unit represents a piece or a complete box.'))
             if rec.stock_mode == 'box' and rec.loose_pieces_allowed:
                 raise ValidationError(_('Box-based stock supports whole boxes only. Disable loose pieces.'))
             number(self.env, rec.effective_area_box, _('Effective coverage per box'), positive=True)
