@@ -375,7 +375,11 @@ class ShipmentPicking(models.Model):
             pending = self.filtered(lambda p: p.state != 'done')
             if pending.move_ids._ceramic_completion_pickings():
                 raise AccessError(_('Use standard stock validation to complete ceramic deliveries.'))
-        return super().write(vals)
+        result = super().write(vals)
+        if self.env.context.get('_gt_ceramic_done') is not _DONE and set(vals) & {'partner_id', 'company_id', 'location_id', 'location_dest_id', 'move_ids', 'move_line_ids'}:
+            requests = self.ceramic_dispatch_ids.concession_ids.filtered(lambda r: r.state == 'approved')
+            requests.filtered(lambda r: not r._valid_approval()).sudo()._invalidate()
+        return result
 
     def action_ceramic_shipments(self):
         self.ensure_one()
@@ -401,7 +405,11 @@ class CompletedStockProtection(models.Model):
             done = self.filtered(lambda l: l.move_id.state == 'done')
             if done and self.env['gt.ceramic.shipment.line'].sudo().search_count([('move_id', 'in', done.move_id.ids)]):
                 raise AccessError(_('Controlled completed stock evidence is immutable; use standard linked returns.'))
-        return super().write(vals)
+        result = super().write(vals)
+        if self.env.context.get('_gt_ceramic_done') is not _DONE and set(vals) & {'quantity', 'uom_id', 'lot_id', 'product_id', 'move_id', 'location_id', 'location_dest_id', 'package_id', 'result_package_id', 'picked'}:
+            requests = self.picking_id.ceramic_dispatch_ids.concession_ids.filtered(lambda r: r.state == 'approved')
+            requests.filtered(lambda r: not r._valid_approval()).sudo()._invalidate()
+        return result
 
     def unlink(self):
         if self.env['gt.ceramic.shipment.line'].sudo().search_count([('move_id', 'in', self.move_id.ids)]):

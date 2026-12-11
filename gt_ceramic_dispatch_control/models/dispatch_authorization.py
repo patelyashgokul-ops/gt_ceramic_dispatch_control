@@ -41,9 +41,10 @@ class ExceptionRecord(models.Model):
     calibre = fields.Char(related='line_id.calibre', store=True, index=True)
     code = fields.Char(required=True, index=True)
     severity = fields.Selection([('hard', 'Hard block'), ('concession', 'Concession eligible'), ('warning', 'Warning')], required=True, index=True)
-    state = fields.Selection([('open', 'Unresolved'), ('corrected', 'Corrected')], default='open', required=True, index=True)
+    state = fields.Selection([('open', 'Unresolved'), ('corrected', 'Corrected'), ('accepted', 'Accepted by consumed concession')], default='open', required=True, index=True)
     detected_at = fields.Datetime(required=True, index=True)
     corrected_at = fields.Datetime()
+    resolved_at = fields.Datetime()
     explanation = fields.Char()
     expected = fields.Char()
     observed = fields.Char()
@@ -148,7 +149,7 @@ class Concession(models.Model):
             issue.dispatch_id._lock()
             if not any(self.env.user.has_group('gt_ceramic_dispatch_control.group_' + r) for r in ('warehouse_operator', 'dispatch_inspector', 'dispatch_manager')):
                 raise AccessError(_('Only authorized operational users may request a concession.'))
-            if issue.severity != 'concession' or issue.state != 'open' or not issue.dispatch_id.is_current:
+            if issue.severity != 'concession' or issue.state != 'open' or not issue.dispatch_id.is_current or issue.picking_id.state in ('done', 'cancel'):
                 raise ValidationError(_('Only an unresolved customer shade/calibre deviation is concession eligible.'))
             cleaned.append(dict(vals, name='%s / %s' % (issue.picking_id.name, issue.code),
                 requested_by=self.env.uid, quantity=issue.quantity, state='draft', requested_at=False,
@@ -236,6 +237,7 @@ class Concession(models.Model):
             if rec.state != 'approved' or rec.picking_id.state != 'done':
                 raise ValidationError(_('Only a successfully completed shipment can consume an approval.'))
             super(Concession, rec).write({'state': 'consumed', 'consumed_at': fields.Datetime.now()})
+            super(ExceptionRecord, rec.exception_id.sudo()).write({'state': 'accepted', 'resolved_at': fields.Datetime.now()})
 
 
 class DispatchAuthorization(models.Model):
@@ -399,8 +401,20 @@ class CompletionMove(models.Model):
         if not pickings:
             return super()._action_done(cancel_backorder=cancel_backorder)
         self.check_access('write')
+        if not self.env.su and not any(self.env.user.has_group('gt_ceramic_dispatch_control.group_' + role)
+                                      for role in ('warehouse_operator', 'dispatch_manager')):
+            raise AccessError(_('Ceramic stock completion requires an authorized warehouse operator or dispatch manager.'))
         self.env.flush_all()
         lock_companies(self.env, pickings.company_id.ids)
+        # Lock material masters too: archival follows normal ORM row locks and
+        # must not race an already-evaluated final authorization.
+        operations = pickings.move_line_ids
+        metadata = self.env['gt.ceramic.lot.profile'].sudo().with_context(active_test=False).search([
+            ('company_id', 'in', pickings.company_id.ids), ('lot_id', 'in', operations.lot_id.ids)])
+        for records in (metadata, metadata.shade_id, metadata.calibre_id):
+            if records:
+                self.env.cr.execute('SELECT id FROM ' + records._table + ' WHERE id IN %s ORDER BY id FOR UPDATE', [tuple(sorted(records.ids))])
+                records.invalidate_recordset()
         captures = []
         for picking in pickings.sorted('id'):
             self.env.cr.execute('SELECT id FROM stock_picking WHERE id=%s FOR UPDATE', [picking.id])
@@ -431,4 +445,9 @@ class CompletionMove(models.Model):
                 raise AccessError(_('Controlled completed stock moves are immutable; use linked returns.'))
         if vals.get('state') == 'done' and self.env.context.get('_gt_ceramic_done') is not _DONE and self._ceramic_completion_pickings():
             raise AccessError(_('Complete ceramic deliveries through authoritative standard stock validation.'))
-        return super().write(vals)
+        result = super().write(vals)
+        if self.env.context.get('_gt_ceramic_done') is not _DONE and set(vals) & {
+                'product_uom_qty', 'uom_id', 'product_id', 'company_id', 'location_id', 'location_dest_id', 'ceramic_requirement_id', 'move_line_ids'}:
+            requests = self.picking_id.ceramic_dispatch_ids.concession_ids.filtered(lambda r: r.state == 'approved')
+            requests.filtered(lambda r: not r._valid_approval()).sudo()._invalidate()
+        return result
