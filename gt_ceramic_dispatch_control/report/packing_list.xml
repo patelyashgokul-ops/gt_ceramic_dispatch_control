@@ -14,6 +14,7 @@
     </record>
     <template id="packing_contents">
         <table class="table table-sm gt_packing_table">
+            <colgroup><col style="width:30%"/><col style="width:26%"/><col style="width:7%"/><col style="width:7%"/><col style="width:10%"/><col style="width:10%"/><col style="width:10%"/></colgroup>
             <thead><tr t-if="pallet_label"><th colspan="7" style="font-size:13px;text-align:left">Physical pallet: <t t-out="pallet_label"/></th></tr><tr><th style="width:30%">Product / SKU</th><th style="width:26%">Standard Lot / Manufacturer Batch</th><th>Shade</th><th>Calibre</th><th class="text-end">Full boxes</th><th class="text-end">Loose pieces</th><th class="text-end">Area (<t t-out="area_unit"/>)</th></tr></thead>
             <tbody><tr t-foreach="contents" t-as="content"><td><span t-field="content.product_name"/></td><td><strong>Lot: </strong><span t-field="content.lot_name"/><br/><strong>Batch: </strong><span t-field="content.batch"/></td><td><span t-field="content.shade"/></td><td><span t-field="content.calibre"/></td><td class="text-end"><span t-field="content.full_boxes"/></td><td class="text-end"><span t-field="content.loose_pieces"/></td><td class="text-end"><span t-if="area_unit == 'm2'" t-field="content.area_sqm"/><span t-else="" t-field="content.area_sqft"/></td></tr></tbody>
         </table>
