@@ -7,6 +7,7 @@ from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, ValidationError
 from odoo.orm.domains import Domain
 from .dispatch_authorization import STATES
+from .readiness_cache import ReadinessCache
 
 
 class ManagementReporting(models.Model):
@@ -39,7 +40,7 @@ class ManagementReporting(models.Model):
             products = profiles.filtered(lambda p: p.company_id == company).product_id.ids
             if products:
                 controlled |= Domain('company_id', '=', company.id) & Domain('product_id', 'in', products)
-        open_domain.append(('move_ids', 'any', controlled))
+        open_domain.append(('move_ids', 'any', list(controlled)))
         material = []
         for key, value in base.items():
             if key == 'warehouse_id' and value:
@@ -150,6 +151,7 @@ class ManagementReporting(models.Model):
         if grain not in ('day', 'week', 'month') or trend_metric not in ('shipments', 'full_boxes', 'total_pieces', 'area_sqm', 'actual_pallets'):
             raise ValidationError(_('Unsupported shipment trend grouping or measure.'))
         pickings = self.env['stock.picking'].search(scope['open'], order='scheduled_date, id')
+        pickings = pickings.with_context(_gt_ceramic_batch=ReadinessCache(self.env, pickings))
         statuses = defaultdict(list)
         attention = []
         warehouses = {}

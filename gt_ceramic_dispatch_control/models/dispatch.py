@@ -5,6 +5,7 @@ from collections import defaultdict
 
 from odoo import _, api, fields, models, Command
 from odoo.exceptions import AccessError, ValidationError
+from .readiness_cache import ReadinessCache
 
 
 def canonical(value):
@@ -264,7 +265,9 @@ class Dispatch(models.Model):
 
     def _physical_data(self):
         self.ensure_one()
-        attachments = self.env['ir.attachment'].search([('res_model', '=', self._name), ('res_id', '=', self.id)])
+        cache = self.env.context.get('_gt_ceramic_batch')
+        attachments = (cache.attachments.filtered(lambda a: a.res_id == self.id) if isinstance(cache, ReadinessCache)
+            else self.env['ir.attachment'].search([('res_model', '=', self._name), ('res_id', '=', self.id)]))
         return {'evidence': attachments.sorted('id').read(['name', 'checksum', 'file_size', 'mimetype', 'company_id'], load=None),
             'observations': self.observation_ids.sorted('id').read([
             'product_id', 'lot_id', 'raw_product', 'raw_lot', 'shade', 'calibre', 'batch', 'pallet_id',

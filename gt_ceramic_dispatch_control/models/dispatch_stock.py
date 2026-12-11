@@ -3,6 +3,7 @@ from collections import defaultdict
 from odoo import _, api, fields, models, Command
 from odoo.exceptions import AccessError, ValidationError
 from .dispatch import CHECKS, Dispatch, fingerprint, lock_companies
+from .readiness_cache import ReadinessCache
 
 
 class Picking(models.Model):
@@ -20,8 +21,10 @@ class Picking(models.Model):
             raise ValidationError(_('Prepare verification only for an open confirmed outbound customer delivery.'))
         if self.owner_id:
             raise ValidationError(_('Owner-restricted dispatch inspection is unsupported.'))
-        profiles = self.env['gt.ceramic.profile'].with_context(active_test=False).search([
-            ('company_id', '=', self.company_id.id), ('product_id', 'in', self.move_ids.product_id.ids)])
+        cache = self.env.context.get('_gt_ceramic_batch')
+        profiles = (cache.profiles.filtered(lambda p: p.company_id == self.company_id and p.product_id in self.move_ids.product_id)
+            if isinstance(cache, ReadinessCache) else self.env['gt.ceramic.profile'].with_context(active_test=False).search([
+            ('company_id', '=', self.company_id.id), ('product_id', 'in', self.move_ids.product_id.ids)]))
         moves = self.move_ids.filtered(lambda m: m.product_id in profiles.product_id and m.state not in ('done', 'cancel'))
         if not moves:
             raise ValidationError(_('This delivery has no ceramic-controlled products.'))
@@ -43,11 +46,14 @@ class Picking(models.Model):
         """
         self.ensure_one()
         self.check_access('read')
-        profiles = self.env['gt.ceramic.profile'].with_context(active_test=False).search([
-            ('company_id', '=', self.company_id.id), ('product_id', 'in', self.move_ids.product_id.ids)])
+        cache = self.env.context.get('_gt_ceramic_batch')
+        profiles = (cache.profiles.filtered(lambda p: p.company_id == self.company_id and p.product_id in self.move_ids.product_id)
+            if isinstance(cache, ReadinessCache) else self.env['gt.ceramic.profile'].with_context(active_test=False).search([
+            ('company_id', '=', self.company_id.id), ('product_id', 'in', self.move_ids.product_id.ids)]))
         moves = self.move_ids.filtered(lambda m: m.ceramic_requirement_id or m.product_id in profiles.product_id).sorted('id')
-        metadata = self.env['gt.ceramic.lot.profile'].with_context(active_test=False).search([
-            ('company_id', '=', self.company_id.id), ('lot_id', 'in', moves.move_line_ids.lot_id.ids)])
+        metadata = (cache.metadata.filtered(lambda m: m.company_id == self.company_id and m.lot_id in moves.move_line_ids.lot_id)
+            if isinstance(cache, ReadinessCache) else self.env['gt.ceramic.lot.profile'].with_context(active_test=False).search([
+            ('company_id', '=', self.company_id.id), ('lot_id', 'in', moves.move_line_ids.lot_id.ids)]))
         packages = moves.move_line_ids.package_id | moves.move_line_ids.result_package_id
         return {'company': self.company_id.id, 'destination': self.location_dest_id.id,
                 'source': self.location_id.id, 'state': self.state, 'partner': self.partner_id.id,

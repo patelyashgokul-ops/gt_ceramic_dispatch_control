@@ -2,6 +2,7 @@
 import json
 from collections import defaultdict
 from odoo import fields, models
+from .readiness_cache import ReadinessCache
 
 
 class Reconciliation(models.AbstractModel):
@@ -36,9 +37,11 @@ class Reconciliation(models.AbstractModel):
             if pallet.package_id:
                 seen_packages.add(pallet.package_id.id)
         reqs = lines.requirement_id
-        baselines = reqs._baselines()
-        metadata = self.env['gt.ceramic.lot.profile'].with_context(active_test=False).search([
-            ('company_id', '=', doc.company_id.id), ('lot_id', 'in', lines.lot_id.ids)])
+        cache = self.env.context.get('_gt_ceramic_batch')
+        baselines = cache.baselines if isinstance(cache, ReadinessCache) else reqs._baselines()
+        metadata = (cache.metadata.filtered(lambda m: m.company_id == doc.company_id and m.lot_id in lines.lot_id)
+            if isinstance(cache, ReadinessCache) else self.env['gt.ceramic.lot.profile'].with_context(active_test=False).search([
+            ('company_id', '=', doc.company_id.id), ('lot_id', 'in', lines.lot_id.ids)]))
         by_lot = {r.lot_id.id: r for r in metadata}
         known_codes = {
             'shade': set(self.env['gt.ceramic.shade'].with_context(active_test=False).search([
@@ -48,6 +51,10 @@ class Reconciliation(models.AbstractModel):
             'batch': set(self.env['gt.ceramic.lot.profile'].with_context(active_test=False).search([
                 ('company_id', '=', doc.company_id.id), ('production_batch', 'in', obs.mapped('batch'))]).mapped('production_batch')),
         }
+        if isinstance(cache, ReadinessCache):
+            known_codes = {'shade': set(cache.shades.filtered(lambda r: r.company_id == doc.company_id).mapped('code')),
+                'calibre': set(cache.calibres.filtered(lambda r: r.company_id == doc.company_id).mapped('code')),
+                'batch': set(cache.metadata.filtered(lambda r: r.company_id == doc.company_id).mapped('production_batch'))}
         by_line = defaultdict(lambda: self.env['gt.ceramic.dispatch.observation'])
         for observation in obs:
             line = observation.line_id

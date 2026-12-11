@@ -10,6 +10,7 @@ import json
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, ValidationError
 from .dispatch import fingerprint, lock_companies
+from .readiness_cache import ReadinessCache
 
 _DONE = object()
 
@@ -338,7 +339,9 @@ class PickingAuthorization(models.Model):
             raise
         except ValidationError as exc:
             return outcome('hard_blocked', str(exc))
-        doc = self.env['gt.ceramic.dispatch'].search([('picking_id', '=', self.id), ('is_current', '=', True)], limit=1)
+        cache = self.env.context.get('_gt_ceramic_batch')
+        doc = (self.env['gt.ceramic.dispatch'].browse(cache.by_picking.get(self.id)) if isinstance(cache, ReadinessCache)
+            else self.env['gt.ceramic.dispatch'].search([('picking_id', '=', self.id), ('is_current', '=', True)], limit=1))
         if not doc:
             return outcome('not_prepared', _('Prepare an independent physical verification.'))
         if doc.state in ('draft', 'preparing'):
@@ -397,6 +400,8 @@ class CompletionMove(models.Model):
         return controlled.picking_id
 
     def _action_done(self, cancel_backorder=False):
+        if isinstance(self.env.context.get('_gt_ceramic_batch'), ReadinessCache):
+            return self.with_context(_gt_ceramic_batch=None)._action_done(cancel_backorder=cancel_backorder)
         pickings = self._ceramic_completion_pickings()
         if not pickings:
             return super()._action_done(cancel_backorder=cancel_backorder)
