@@ -3,7 +3,7 @@ Project 091 requirements-to-test traceability
 
 Current completion implementation supersedes earlier partial reports.
 
-The supplied starting source was Phase 3. Final authorization/concession/snapshot prerequisites were implemented here. External Phase 4 migration compatibility is unverified. AC-35 remains open through Phase 6.
+The supplied starting source was Phase 3. Final authorization/concession/snapshot prerequisites were implemented here and frozen as a reconstructed operational Phase 4 upgrade baseline. Its actual install, populated preservation, upgrade regression and PDF evidence are recorded separately. A different external implementation is outside the verified scope. AC-35 remains open through Phase 6.
 
 Backend UI contracts are distinct from unobserved browser/CSS/responsive/console checks. No Computer Use was used.
 
