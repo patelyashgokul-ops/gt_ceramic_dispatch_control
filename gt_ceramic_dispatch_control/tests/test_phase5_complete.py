@@ -521,9 +521,13 @@ class TestPhase5Complete(CeramicCase):
             'location_id': picking.location_id.id, 'location_dest_id': picking.location_dest_id.id})
         doc = self.document(picking)
         pallet = self.pallet(doc, 'MIXED-COMPLETED-PALLET')
+        dedicated = self.pallet(doc, 'FIRST-PRODUCT-ONLY-PALLET')
         for plan in doc.line_ids:
             self.observe(doc, line_id=plan.id, product_id=plan.product_id.id, lot_id=plan.lot_id.id,
-                boxes=plan.boxes, shade=plan.shade, calibre=plan.calibre, batch=plan.batch, pallet_id=pallet.id)
+                boxes=1 if plan.product_id == self.product else plan.boxes,
+                shade=plan.shade, calibre=plan.calibre, batch=plan.batch, pallet_id=pallet.id)
+            if plan.product_id == self.product:
+                self.observe(doc, line_id=plan.id, boxes=1, pallet_id=dedicated.id)
         doc.action_submit()
         for observation in doc.observation_ids:
             self.recount(observation)
@@ -531,11 +535,43 @@ class TestPhase5Complete(CeramicCase):
         self.assertTrue(doc.with_user(self.inspector).action_verify())
         picking._action_done()
         shipment = self.env['gt.ceramic.shipment'].search([('picking_id', '=', picking.id)])
-        self.assertEqual((len(shipment.line_ids), len(shipment.content_ids), shipment.actual_pallets, shipment.full_boxes, shipment.total_pieces), (2, 2, 1, 5, 14))
+        self.assertEqual((len(shipment.line_ids), len(shipment.content_ids), shipment.actual_pallets, shipment.full_boxes, shipment.total_pieces), (2, 3, 2, 5, 14))
         service = self.env['gt.ceramic.dispatch'].with_user(self.operator)
         totals = {r['key']: r['value'] for r in service.get_management_dashboard()['quantities']}
-        self.assertEqual((totals['shipments'], totals['full_boxes'], totals['pallets']), (1, 5, 1))
+        self.assertEqual((totals['shipments'], totals['full_boxes'], totals['pallets']), (1, 5, 2))
         filtered = service.get_management_dashboard({'product_id': product.id})
         totals = {r['key']: r['value'] for r in filtered['quantities']}
         self.assertEqual((totals['shipments'], totals['full_boxes'], totals['pallets']), (1, 3, 1))
         self.assertEqual(filtered['warehouses'][0]['full_boxes'], 3)
+        trend = service.get_management_dashboard({'product_id':product.id}, trend_metric='actual_pallets')['trend']
+        self.assertEqual(sum(row['value'] for row in trend['rows']), 1)
+        self.assertEqual(trend['model'], 'gt.ceramic.shipment.pallet')
+        for row in trend['rows']:
+            self.assertEqual(self.env[trend['model']].with_user(self.operator).search_count(row['domain']), row['value'])
+
+    def test_return_cards_honor_warehouse_and_historical_material_filters(self):
+        shipment = self.completed()
+        self.returned(shipment.line_ids.move_id, qty=2)
+        warehouse = self.env['stock.warehouse'].create({'company_id':self.company.id,'name':'Other return warehouse','code':'P5RF'})
+        shade = self.env['gt.ceramic.shade'].create({'company_id':self.company.id,'name':'Other return shade','code':'P5RF'})
+        calibre = self.env['gt.ceramic.calibre'].create({'company_id':self.company.id,'name':'Other return calibre','code':'P5RF'})
+        service = self.env['gt.ceramic.dispatch'].with_user(self.operator)
+        for filters in ({'warehouse_id':warehouse.id},{'shade_id':shade.id},{'calibre_id':calibre.id}):
+            data = service.get_management_dashboard(filters)
+            cards = {row['key']:row for row in data['quantities']}
+            self.assertEqual(cards['return_pieces']['value'], 0, filters)
+            self.assertEqual(cards['return_area']['value'], 0, filters)
+            self.assertEqual(self.env['gt.ceramic.return.analysis'].with_user(self.operator).search_count(cards['return_pieces']['domain']), 0)
+        data = service.get_management_dashboard({'shade_id':self.shade.id,'calibre_id':self.calibre.id})
+        self.assertEqual(next(row['value'] for row in data['quantities'] if row['key'] == 'return_pieces'), 2)
+
+    def test_consumed_concession_card_honors_material_and_state_filters(self):
+        doc, request, evidence = self.approved_deviation()
+        doc.picking_id._action_done()
+        service = self.env['gt.ceramic.dispatch'].with_user(self.operator)
+        actual = self.env['gt.ceramic.lot.profile'].search([('lot_id','=',doc.line_ids.lot_id.id)])
+        for filters, expected in (({'shade_id':self.shade.id},0),({'shade_id':actual.shade_id.id},1),({'concession_state':'submitted'},0)):
+            data = service.get_management_dashboard(filters)
+            card = next(row for row in data['quantities'] if row['key'] == 'consumed')
+            self.assertEqual(card['value'], expected, filters)
+            self.assertEqual(self.env['gt.ceramic.concession'].with_user(self.operator).search_count(card['domain']), expected)
