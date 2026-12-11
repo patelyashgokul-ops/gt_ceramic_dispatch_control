@@ -6,7 +6,7 @@
     .gt_filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1rem; }
     .gt_filters label { display: grid; gap: .4rem; }
     .gt_cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1rem; }
-    .gt_card, .gt_panel { background: var(--o-control-panel-background-color, #fff); border: 1px solid #cdd9df; border-radius: .7rem; padding: 1.25rem; }
+    .gt_card, .gt_panel { background: var(--o-control-panel-background-color, #fff); border: 1px solid #cdd9df; border-radius: .7rem; padding: 1.25rem; min-width: 0; }
     .gt_card { display: flex; flex-direction: column; text-align: start; gap: .7rem; color: inherit; }
     .gt_card strong { font-size: 2rem; color: #155469; overflow-wrap: anywhere; min-width: 0; max-width: 100%; }
     .gt_card:hover { border-color: #155469; }
@@ -14,7 +14,7 @@
     th { white-space: nowrap; }
     td { overflow-wrap: anywhere; }
     .gt_report_grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-    @media (max-width: 991px) { .gt_report_grid { grid-template-columns: 1fr; } }
+    @media (max-width: 991px) { .gt_report_grid { grid-template-columns: minmax(0, 1fr); } }
     .gt_trend { display: grid; grid-template-columns: 105px minmax(40px, 1fr) 90px; align-items: center; gap: 1rem; margin: .65rem 0; }
     .gt_bar_track { background: #e4edf0; height: 14px; border-radius: 4px; }
     .gt_bar { background: #1d687c; height: 14px; border-radius: 4px; }
