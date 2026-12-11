@@ -2,3 +2,4 @@
 from . import common, profile, masters, lot_profile, company, stock_extensions
 from . import requirement, sale_requirement, stock_requirement, revision_wizard, planning
 from . import dispatch, dispatch_detail, dispatch_reconcile, dispatch_stock
+from . import dispatch_reporting
