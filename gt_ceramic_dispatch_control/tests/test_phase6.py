@@ -4,7 +4,7 @@ from unittest.mock import patch
 from lxml import etree
 
 from odoo import Command
-from odoo.exceptions import ValidationError
+from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import tagged
 from .test_phase5_complete import TestPhase5Complete
 from .common import CeramicCase
@@ -42,6 +42,9 @@ class TestPhase6(CeramicCase):
         buttons = etree.fromstring(view['arch']).xpath('//button/@name')
         self.assertIn('action_approve', buttons)
         self.assertIn('action_reject', buttons)
+        with self.assertRaises(AccessError):
+            self.env['gt.ceramic.dispatch'].with_user(self.auditor).get_view(view_type='form')
+        self.auditor.write({'group_ids': [Command.link(self.env.ref('stock.group_stock_user').id)]})
         view = self.env['gt.ceramic.dispatch'].with_user(self.auditor).get_view(view_type='form')
         buttons = etree.fromstring(view['arch']).xpath('//button/@name')
         self.assertNotIn('action_verify', buttons)
