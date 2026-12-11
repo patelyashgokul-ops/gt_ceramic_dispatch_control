@@ -12,7 +12,7 @@ export class InspectionDashboard extends Component {
     setup() {
         this.orm = useService("orm");
         this.action = useService("action");
-        this.state = proxy({ loading: true, error: "", data: null, options: {}, filters: {}, offset: 0 });
+        this.state = proxy({ loading: true, error: "", data: null, options: {}, filters: {}, offset: 0, period: "all" });
         this.sequence = 0;
         this.filterFields = [
             ["company_ids", _t("Company")], ["warehouse_id", _t("Warehouse")],
@@ -48,7 +48,10 @@ export class InspectionDashboard extends Component {
     async changeFilter(key, event) {
         const value = event.target.value;
         if (key === "company_ids") {
+            const { date_from, date_to } = this.state.filters;
             this.state.filters = value ? { company_ids: [Number(value)] } : {};
+            if (date_from) this.state.filters.date_from = date_from;
+            if (date_to) this.state.filters.date_to = date_to;
         } else if (value) {
             this.state.filters[key] = Number(value);
         } else {
@@ -59,6 +62,7 @@ export class InspectionDashboard extends Component {
     }
 
     async dateChange(key, event) {
+        this.state.period = "custom";
         this.state.filters[key] = event.target.value;
         this.state.offset = 0;
         await this.refresh();
@@ -68,6 +72,7 @@ export class InspectionDashboard extends Component {
         const { DateTime } = luxon;
         const today = DateTime.now().setZone(user.context.tz || "UTC").startOf("day");
         const mode = event.target.value;
+        this.state.period = mode;
         if (mode === "all") {
             delete this.state.filters.date_from;
             delete this.state.filters.date_to;
