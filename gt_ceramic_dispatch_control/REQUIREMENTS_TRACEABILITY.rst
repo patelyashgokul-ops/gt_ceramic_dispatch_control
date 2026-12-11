@@ -439,7 +439,7 @@ P5-T21: PASSED; TestPhase5.test_shade_and_calibre_must_match_same_line;
 
 P5-T22: PASSED; TestPhase5Complete.test_readiness_counts_unprepared_and_buckets_reconcile; 
 
-P5-T23: PASSED; TestPhase5Complete.test_concession_decision_durations_pending_population_and_history; 
+P5-T23: PASSED; TestPhase5Complete.test_concession_decision_durations_pending_population_and_history; phase5-exact-integration-results.json:scenario C
 
 P5-T24: PASSED; TestPhase5Complete.test_hard_shortage_never_eligible_for_concession; phase5-exact-integration-results.json:scenario C
 
@@ -513,7 +513,7 @@ P5-T58: PASSED; TestPhase5Complete.test_unauthorized_direct_pdf_export_and_repor
 
 P5-T59: PASSED; TestPhase5Complete.test_completed_multi_company_counts_pdf_and_export_are_isolated; 
 
-P5-T60: PASSED; TestPhase5Complete.test_unauthorized_direct_pdf_export_and_report_id_filters; 
+P5-T60: PASSED; TestPhase5Complete.test_unauthorized_direct_pdf_export_and_report_id_filters; phase5-http-results.json:direct unauthorized shipment history RPC
 
 P5-T61: PASSED; TestPhase5Complete.test_auditor_and_self_approver_have_no_completion_authority; 
 
@@ -531,6 +531,6 @@ P5-T67: PASSED; ; pdf/render-results.json
 
 P5-T68: PASSED; TestPhase5Complete.test_live_dashboard_is_bounded_and_performance_is_measured; 
 
-P5-T69: PASSED; TestPhase1.test_p1_t35_ordinary_stock_regression; 
+P5-T69: PASSED; TestPhase1.test_p1_t35_ordinary_stock_regression, TestPhase2.test_p2_t59_standard_nonceramic_delivery, TestPhase2.test_nonceramic_without_ceramic_groups; 
 
 P5-T70: PASSED; ; phase5-completion-results.json:regression
