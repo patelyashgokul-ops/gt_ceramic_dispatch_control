@@ -108,6 +108,12 @@ independently of return-period cards. Wrong-lot, unlinked and excessive returns
 are flagged; unreliable net dashboard values show unavailable. Standard stock
 units and physical pieces remain distinct when stock is held in boxes.
 
+Return-period warehouse filters refer to the actual incoming warehouse; shade
+and calibre filters use reliably linked frozen shipment material. Unallocated
+returns remain visible as uncertainty. Pallet trends count matching physical
+pallet records, so a product on one pallet in a two-pallet shipment contributes
+one pallet. Warehouse rows provide separate open and completed record links.
+
 Packing lists use native QWeb, the shipment company's standard external layout and
 wkhtmltopdf. They show frozen actual products/SKUs, sizes, lot/manufacturer batch,
 shade/calibre, boxes, loose/physical pieces, historical area, actual pallets,
