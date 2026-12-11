@@ -55,7 +55,6 @@ class Shipment(models.Model):
     pallet_ids = fields.One2many('gt.ceramic.shipment.pallet', 'shipment_id')
     content_ids = fields.One2many('gt.ceramic.shipment.content', 'shipment_id')
     internal_payload = fields.Json(groups='gt_ceramic_dispatch_control.group_dispatch_manager,gt_ceramic_dispatch_control.group_auditor')
-    returned_units = fields.Float(compute='_compute_returns', compute_sudo=False)
     returned_area_sqm = fields.Float(compute='_compute_returns', compute_sudo=False, digits=(16, 4))
     net_area_sqm = fields.Float(compute='_compute_returns', compute_sudo=False, digits=(16, 4))
     return_allocation_warning = fields.Boolean(compute='_compute_returns', compute_sudo=False)
@@ -164,7 +163,6 @@ class Shipment(models.Model):
         information = lines._return_totals()
         for shipment in self:
             selected = [information[line.id] for line in shipment.line_ids]
-            shipment.returned_units = sum(v['units'] for v in selected)
             shipment.returned_area_sqm = sum(v['area_sqm'] for v in selected)
             shipment.net_area_sqm = shipment.area_sqm - shipment.returned_area_sqm
             shipment.return_allocation_warning = any(v['unallocated'] for v in selected)
@@ -191,8 +189,8 @@ class ShipmentLine(models.Model):
     sale_line_id = fields.Many2one('sale.order.line', required=True, index=True, ondelete='restrict')
     product_id = fields.Many2one('product.product', required=True, index=True, ondelete='restrict')
     lot_id = fields.Many2one('stock.lot', required=True, index=True, ondelete='restrict')
-    shade_id = fields.Many2one('gt.ceramic.shade', required=True, ondelete='restrict')
-    calibre_id = fields.Many2one('gt.ceramic.calibre', required=True, ondelete='restrict')
+    shade_id = fields.Many2one('gt.ceramic.shade', string='Shade Master', required=True, ondelete='restrict')
+    calibre_id = fields.Many2one('gt.ceramic.calibre', string='Calibre Master', required=True, ondelete='restrict')
     baseline_shade_id = fields.Many2one('gt.ceramic.shade', ondelete='restrict')
     baseline_calibre_id = fields.Many2one('gt.ceramic.calibre', ondelete='restrict')
     baseline_lot_id = fields.Many2one('stock.lot', ondelete='restrict')
@@ -350,6 +348,20 @@ class ReturnAnalysis(models.Model):
 class ShipmentPicking(models.Model):
     _inherit = 'stock.picking'
     ceramic_shipment_ids = fields.One2many('gt.ceramic.shipment', 'picking_id', readonly=True, copy=False)
+
+    def write(self, vals):
+        if set(vals) & {'company_id', 'partner_id', 'location_id', 'location_dest_id', 'move_ids', 'move_line_ids', 'picking_type_id', 'state', 'date_done'}:
+            done = self.filtered(lambda p: p.state == 'done')
+            # Standard picking completion writes its actual completion timestamp
+            # immediately after the move boundary creates the snapshot.
+            protected = set(vals) - {'date_done', 'priority'}
+            if done and protected and self.env['gt.ceramic.shipment'].sudo().search_count([('picking_id', 'in', done.ids)]):
+                raise AccessError(_('Controlled completed deliveries cannot be reassigned or rewritten.'))
+        if vals.get('state') == 'done':
+            pending = self.filtered(lambda p: p.state != 'done')
+            if pending.move_ids._ceramic_completion_pickings():
+                raise AccessError(_('Use standard stock validation to complete ceramic deliveries.'))
+        return super().write(vals)
 
     def action_ceramic_shipments(self):
         self.ensure_one()

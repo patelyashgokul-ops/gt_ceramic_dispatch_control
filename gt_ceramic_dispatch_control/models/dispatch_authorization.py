@@ -310,6 +310,8 @@ class PickingAuthorization(models.Model):
         def outcome(key, reason, dispatch=None):
             return {'key': key, 'reason': reason, 'dispatch_id': dispatch.id if dispatch else False,
                     'evaluated_at': fields.Datetime.to_string(fields.Datetime.now())}
+        if self.state == 'draft':
+            return outcome('not_prepared', _('Confirm this delivery before preparing physical verification.'))
         try:
             self._ceramic_scope()
         except AccessError:
@@ -400,6 +402,11 @@ class CompletionMove(models.Model):
         return result
 
     def write(self, vals):
+        if set(vals) & {'quantity', 'product_uom_qty', 'uom_id', 'product_id', 'company_id', 'location_id',
+                        'location_dest_id', 'state', 'date', 'sale_line_id', 'ceramic_requirement_id'}:
+            done = self.filtered(lambda m: m.state == 'done')
+            if done and self.env['gt.ceramic.shipment.line'].sudo().search_count([('move_id', 'in', done.ids)]):
+                raise AccessError(_('Controlled completed stock moves are immutable; use linked returns.'))
         if vals.get('state') == 'done' and self.env.context.get('_gt_ceramic_done') is not _DONE and self._ceramic_completion_pickings():
             raise AccessError(_('Complete ceramic deliveries through authoritative standard stock validation.'))
         return super().write(vals)

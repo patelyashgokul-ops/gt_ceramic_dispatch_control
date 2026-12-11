@@ -8,7 +8,6 @@
     <record id="action_ceramic_packing_list" model="ir.actions.report">
         <field name="name">Ceramic Packing List</field><field name="model">gt.ceramic.shipment</field>
         <field name="report_type">qweb-pdf</field><field name="report_name">gt_ceramic_dispatch_control.packing_list</field>
-        <field name="report_file">gt_ceramic_dispatch_control.packing_list</field>
         <field name="binding_model_id" ref="model_gt_ceramic_shipment"/><field name="binding_type">report</field>
         <field name="paperformat_id" ref="paperformat_ceramic_packing"/><field name="attachment_use">False</field>
         <field name="print_report_name">'Ceramic Packing List - %s' % object.name.replace('/', '-')</field>

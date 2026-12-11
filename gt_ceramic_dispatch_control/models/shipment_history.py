@@ -1,0 +1,107 @@
+# Copyright 2026 Golok Technology. License OPL-1.
+from collections import defaultdict
+
+from odoo import _, models
+from odoo.exceptions import AccessError
+
+
+class HistoricalBaseline(models.Model):
+    _inherit = 'gt.ceramic.requirement'
+
+    def _baselines(self, lines=None):
+        result = super()._baselines(lines)
+        if not self:
+            return result
+        snapshots = self.env['gt.ceramic.shipment.line'].search([
+            ('sale_line_id', 'in', self.sale_line_id.ids), ('company_id', 'in', self.company_id.ids)])
+        by_sale = defaultdict(lambda: self.env['gt.ceramic.shipment.line'])
+        for snapshot in snapshots:
+            by_sale[snapshot.sale_line_id.id] |= snapshot
+        for requirement in self:
+            selected = by_sale[requirement.sale_line_id.id]
+            if not selected:
+                continue
+            actual = requirement._outbound_lines()
+            legacy = actual.filtered(lambda line: line.move_id not in selected.move_id)
+            shades = selected.baseline_shade_id.ids
+            calibres = selected.baseline_calibre_id.ids
+            lots = selected.baseline_lot_id.ids
+            conflict = bool(legacy)
+            if requirement.ceramic_policy == 'shade_calibre':
+                conflict |= len(shades) != 1 or len(calibres) != 1
+            if requirement.ceramic_policy in ('single_lot', 'specific_lot'):
+                conflict |= len(lots) != 1
+            conflict |= bool(requirement.ceramic_shade_id and shades != requirement.ceramic_shade_id.ids)
+            conflict |= bool(requirement.ceramic_calibre_id and calibres != requirement.ceramic_calibre_id.ids)
+            conflict |= bool(requirement.ceramic_lot_id and lots != requirement.ceramic_lot_id.ids)
+            result[requirement.id] = {'established': True, 'provisional': False, 'conflict': conflict,
+                'lot_ids': lots, 'shade_ids': shades, 'calibre_ids': calibres,
+                'reason_code': 'HISTORY_CONFLICT' if conflict else 'MATCH',
+                'reliability': 'IMMUTABLE_COMPLETED_SHIPMENT_BASELINE',
+                'limitation': 'Shipment-specific approved deviations do not replace the original matching requirement.'}
+        return result
+
+
+class HistoryPlanning(models.TransientModel):
+    _inherit = 'gt.ceramic.planning'
+
+    def _history(self):
+        rows = super()._history()
+        stock_ids = [r['history_line_id'] for r in rows]
+        operations = self.env['stock.move.line'].browse(stock_ids)
+        snapshots = self.env['gt.ceramic.shipment.line'].search([
+            ('move_id', 'in', operations.move_id.ids), ('lot_id', 'in', operations.lot_id.ids)])
+        by_key = {(line.move_id.id, line.lot_id.id): line for line in snapshots}
+        for row in rows:
+            operation = self.env['stock.move.line'].browse(row['history_line_id'])
+            snapshot = by_key.get((operation.move_id.id, operation.lot_id.id))
+            if not snapshot:
+                continue
+            row['shade_id'], row['calibre_id'] = snapshot.shade_id.id, snapshot.calibre_id.id
+            row['reason_code'] = 'VERIFIED_COMPLETED_SNAPSHOT'
+            row['reason'] = _('Actual historical shipment values; explicitly select the intended repeat-order requirement.')
+            row['details'].update({'metadata_reliability': 'IMMUTABLE_COMPLETED_SHIPMENT_SNAPSHOT',
+                'packaging_reliability': 'IMMUTABLE_COMPLETED_SHIPMENT_SNAPSHOT',
+                'production_batch': snapshot.batch, 'actual_shade': snapshot.shade,
+                'actual_calibre': snapshot.calibre, 'original_required_shade': snapshot.expected_shade,
+                'original_required_calibre': snapshot.expected_calibre, 'shipment_specific_concession': snapshot.with_concession,
+                'limitation': 'An approved prior deviation is not an automatic new customer requirement.',
+                'shipment_id': snapshot.shipment_id.id})
+        return rows
+
+    def action_copy_history(self):
+        # Existing explicit selection, reliability acknowledgment, current
+        # company/master checks and controlled revision action remain in force.
+        result = super().action_copy_history()
+        return result
+
+
+class CustomerHistory(models.Model):
+    _inherit = 'res.partner'
+
+    def action_ceramic_completed_history(self):
+        self.ensure_one()
+        self.check_access('read')
+        return {'type': 'ir.actions.act_window', 'name': _('Ceramic Customer Batch History'),
+            'res_model': 'gt.ceramic.shipment.line', 'view_mode': 'list,form',
+            'domain': [('partner_id', '=', self.commercial_partner_id.id), ('company_id', 'in', self.env.companies.ids)]}
+
+
+class LotHistory(models.Model):
+    _inherit = 'stock.lot'
+
+    def action_ceramic_completed_history(self):
+        self.ensure_one()
+        self.check_access('read')
+        return {'type': 'ir.actions.act_window', 'name': _('Ceramic Lot Shipment History'),
+            'res_model': 'gt.ceramic.shipment.line', 'view_mode': 'list,form', 'domain': [('lot_id', '=', self.id)]}
+
+
+class ProductHistory(models.Model):
+    _inherit = 'product.product'
+
+    def action_ceramic_completed_history(self):
+        self.ensure_one()
+        self.check_access('read')
+        return {'type': 'ir.actions.act_window', 'name': _('Ceramic Product Shipments'),
+            'res_model': 'gt.ceramic.shipment.line', 'view_mode': 'list,form', 'domain': [('product_id', '=', self.id)]}
