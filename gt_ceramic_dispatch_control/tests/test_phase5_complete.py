@@ -188,7 +188,7 @@ class TestPhase5Complete(CeramicCase):
         self.assertEqual(shipment.full_boxes, 2)
         self.assertAlmostEqual(shipment.returned_area_sqm, 1.44)
         self.assertAlmostEqual(shipment.net_area_sqm, 1.44)
-        data = self.env['gt.ceramic.dispatch'].get_management_dashboard()
+        data = self.env['gt.ceramic.dispatch'].with_user(self.operator).get_management_dashboard()
         totals = {r['key']: r['value'] for r in data['quantities']}
         self.assertEqual((totals['shipments'], totals['full_boxes'], totals['return_pieces']), (1, 2, 4))
         self.assertAlmostEqual(totals['net_area'], 1.44)
@@ -212,7 +212,7 @@ class TestPhase5Complete(CeramicCase):
         self.assertEqual(row.lot_id, other_lot)
         self.assertEqual(shipment.line_ids.returned_quantity, 0)
         self.assertTrue(shipment.line_ids.unallocated_returns)
-        data = self.env['gt.ceramic.dispatch'].get_management_dashboard()
+        data = self.env['gt.ceramic.dispatch'].with_user(self.operator).get_management_dashboard()
         self.assertTrue(data['net_allocation_warning'])
         self.assertIsNone(next(r['value'] for r in data['quantities'] if r['key'] == 'net_area'))
 
@@ -291,7 +291,7 @@ class TestPhase5Complete(CeramicCase):
         reused = self.completed(pallet=True)
         self.assertEqual(shipment.pallet_ids.read(['identifier', 'package_name']), before)
         first = self.completed(pallet=True)
-        data = self.env['gt.ceramic.dispatch'].get_management_dashboard()
+        data = self.env['gt.ceramic.dispatch'].with_user(self.operator).get_management_dashboard()
         self.assertEqual(next(r['value'] for r in data['quantities'] if r['key'] == 'pallets'), 5)
         self.assertEqual(reused.pallet_ids.identifier, first.pallet_ids.identifier)
 
@@ -327,12 +327,12 @@ class TestPhase5Complete(CeramicCase):
     def test_concession_decision_durations_pending_population_and_history(self):
         doc, request, evidence = self.approved_deviation(approve=False)
         self.assertFalse(request.decision)
-        data = self.env['gt.ceramic.dispatch'].get_management_dashboard()
+        data = self.env['gt.ceramic.dispatch'].with_user(self.operator).get_management_dashboard()
         self.assertEqual(data['decided_requests'], 0)
         self.assertIsNone(data['approval_rate'])
         self.assertIsNone(data['decision_hours'])
         request.with_user(self.dispatch_manager).action_approve()
-        data = self.env['gt.ceramic.dispatch'].get_management_dashboard()
+        data = self.env['gt.ceramic.dispatch'].with_user(self.operator).get_management_dashboard()
         self.assertEqual(data['approval_rate'], 100)
         self.assertEqual(data['decided_requests'], 1)
         self.assertGreaterEqual(data['decision_hours'], 0)
@@ -346,7 +346,8 @@ class TestPhase5Complete(CeramicCase):
         report = self.env['ir.actions.report'].with_user(self.manager)
         with self.assertRaises(AccessError):
             report._render_qweb_pdf('gt_ceramic_dispatch_control.action_ceramic_packing_list', shipment.ids)
-        self.sales.write({'group_ids': [Command.unlink(self.env.ref('stock.group_stock_user').id)]})
+        self.sales.write({'group_ids': [Command.unlink(self.env.ref('stock.group_stock_user').id),
+                                       Command.link(self.env.ref('base.group_allow_export').id)]})
         for operation in (lambda: shipment.with_user(self.sales).export_data(['name', 'full_boxes']),
                           lambda: self.env['gt.ceramic.dispatch'].with_user(self.sales).get_management_dashboard({'shipment_id': shipment.id})):
             with self.assertRaises(AccessError):
