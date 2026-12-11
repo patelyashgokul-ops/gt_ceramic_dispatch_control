@@ -12,8 +12,12 @@ It installs no demonstration stock, approvals or customer operations.
 The supplied starting source was the final Phase 3 addon. Following the instruction
 to complete development, the missing authorization, concession and snapshot
 prerequisites were implemented here. This does not certify an unavailable external
-Phase 4 implementation or its database migration. Actual execution results and
-limitations are in .test/PHASE5_REPORT.rst. Phase 6 is not started.
+Phase 4 implementation or its database migration. The operational prerequisites
+are separately frozen as a reconstructed Phase 4 test baseline, with dashboard,
+PDF and return analytics removed. Its actual two-company stock/concession data,
+upgrade preservation, full regression and historical PDF checks are recorded in
+.test/phase4-to-phase5-upgrade-results.json and .test/phase4-upgrade-populated.json.
+Final results and verified scope are in .test/PHASE5_REPORT.rst. Phase 6 is not started.
 
 Configuration and access
 ------------------------
