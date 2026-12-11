@@ -1,6 +1,7 @@
 # Copyright 2026 Golok Technology. License OPL-1.
 from odoo import Command
 from odoo.tests.common import TransactionCase
+from unittest.mock import patch
 
 
 class CeramicCase(TransactionCase):
@@ -57,3 +58,42 @@ class CeramicCase(TransactionCase):
         location = self.env['stock.warehouse'].search([('company_id', '=', self.company.id)], limit=1).lot_stock_id
         self.env['stock.quant']._update_available_quantity(product, location, quantity, lot_id=lot or self.lot)
         return location
+
+    def verify_stock_picking(self, picking):
+        """Enter the independently known normal physical fixture before dispatch.
+
+        This helper is test-only. Application code never copies expected counts
+        into observations and never auto-inspects or auto-approves stock.
+        """
+        for user in (self.operator, self.inspector):
+            user.write({'company_ids': [Command.link(picking.company_id.id)],
+                        'group_ids': [Command.link(self.env.ref('stock.group_stock_user').id)]})
+        scope = {'allowed_company_ids': picking.company_id.ids}
+        action = picking.with_user(self.operator).with_context(**scope).action_ceramic_prepare()
+        doc = self.env['gt.ceramic.dispatch'].browse(action['res_id']).with_user(self.operator).with_context(**scope)
+        doc.inspector_id = self.inspector
+        doc.action_start()
+        for line in doc.line_ids:
+            self.env['gt.ceramic.dispatch.observation'].with_user(self.operator).with_context(**scope).create({
+                'dispatch_id': doc.id, 'line_id': line.id, 'product_id': line.product_id.id, 'lot_id': line.lot_id.id,
+                'boxes': line.boxes, 'loose': line.loose, 'shade': line.shade, 'calibre': line.calibre, 'batch': line.batch})
+        doc.action_submit()
+        inspected = doc.with_user(self.inspector)
+        for obs in inspected.observation_ids:
+            obs.write({'confirm_recount': True, 'inspector_product_id': obs.product_id.id, 'inspector_lot_id': obs.lot_id.id,
+                'inspector_boxes': obs.boxes, 'inspector_loose': obs.loose, 'inspector_shade': obs.shade,
+                'inspector_calibre': obs.calibre, 'inspector_batch': obs.batch})
+        inspected.checklist_ids.write({'result': 'pass'})
+        self.assertTrue(inspected.action_verify(), inspected.results)
+        return inspected
+
+    def complete_legacy_fixture(self, picking):
+        """Seed a pre-enforcement historical operation for legacy-history tests.
+
+        Uses standard Odoo stock accounting with ONLY the test-local enforcement
+        probe replaced. No runtime context bypass or application bypass exists.
+        New normal dispatch fixtures must use verify_stock_picking instead.
+        """
+        from ..models.dispatch_authorization import CompletionMove
+        with patch.object(CompletionMove, '_ceramic_completion_pickings', return_value=self.env['stock.picking']):
+            picking._action_done()

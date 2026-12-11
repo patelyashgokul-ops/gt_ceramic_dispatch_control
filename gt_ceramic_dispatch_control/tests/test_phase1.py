@@ -286,7 +286,7 @@ class TestPhase1(CeramicCase):
         source = self.env['stock.warehouse'].search([('company_id', '=', self.company.id)], limit=1).lot_stock_id
         move = self.env['stock.move'].create({'product_id': self.product.id,
                                              'product_uom_qty': 4, 'uom_id': self.product.uom_id.id,
-                                             'location_id': source.id, 'location_dest_id': self.env.ref('stock.stock_location_customers').id,
+                                             'location_id': source.id, 'location_dest_id': self.env.ref('stock.stock_location_suppliers').id,
                                              'company_id': self.company.id})
         self.assert_rejected(lambda: self.profile.write({'pieces_per_box': 6}))
         metadata = self.make_metadata()

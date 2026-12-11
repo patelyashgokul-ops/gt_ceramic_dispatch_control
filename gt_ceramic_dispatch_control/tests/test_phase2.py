@@ -51,7 +51,7 @@ class TestPhase2(CeramicCase):
         vals.update(overrides)
         return self.env['gt.ceramic.revision.wizard'].create(vals)
 
-    def deliver(self, line, qty=4, lot=None):
+    def deliver(self, line, qty=4, lot=None, legacy=False):
         lot = lot or self.lot
         self.add_stock(lot=lot, quantity=qty)
         move = line.move_ids.filtered(lambda m: m.state not in ('done', 'cancel') and m.location_dest_id.usage == 'customer')[:1]
@@ -60,7 +60,11 @@ class TestPhase2(CeramicCase):
             'product_id': self.product.id, 'uom_id': self.product.uom_id.id, 'quantity': qty,
             'lot_id': lot.id, 'location_id': move.location_id.id, 'location_dest_id': move.location_dest_id.id})
         move.picked = True
-        move.picking_id._action_done()
+        if legacy:
+            self.complete_legacy_fixture(move.picking_id)
+        else:
+            self.verify_stock_picking(move.picking_id)
+            move.picking_id._action_done()
         return move
 
     def returned(self, move, qty=4):
@@ -320,14 +324,14 @@ class TestPhase2(CeramicCase):
     def test_p2_t40_missing_history_metadata(self):
         lot = self.make_lot(name='LEGACY')
         line = self.confirmed()
-        self.deliver(line, lot=lot)
+        self.deliver(line, lot=lot, legacy=True)
         row = self.planning(line, 'history')._history()[0]
         self.assertFalse(row['eligible'])
         self.assertEqual(row['reason_code'], 'UNKNOWN_METADATA')
 
     def test_p2_t41_legacy_reliability(self):
         line = self.confirmed()
-        self.deliver(line)
+        self.deliver(line, legacy=True)
         target = self.sale()
         wizard = self.planning(target, 'history')
         wizard.action_refresh()
@@ -340,7 +344,7 @@ class TestPhase2(CeramicCase):
             'location_id': self.warehouse.lot_stock_id.id, 'location_dest_id': self.env.ref('stock.stock_location_customers').id,
             'partner_id': self.partner.id, 'picking_type_id': self.warehouse.out_type_id.id})
         move._action_confirm()
-        self.deliver(legacy)
+        self.deliver(legacy, legacy=True)
         rows = self.planning(legacy, 'history')._history()
         legacy_row = next(r for r in rows if r['history_line_id'] == move.move_line_ids.id)
         self.assertEqual(legacy_row['details']['packaging_reliability'], 'CURRENT_CONFIGURATION_ESTIMATE')
