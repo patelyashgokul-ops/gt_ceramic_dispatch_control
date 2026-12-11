@@ -2,6 +2,8 @@
 from datetime import datetime, timedelta
 import json
 import logging
+import hashlib
+from pathlib import Path
 import time
 
 from lxml import etree
@@ -12,6 +14,7 @@ from .common import CeramicCase
 from .test_phase3 import TestPhase3
 
 _logger = logging.getLogger(__name__)
+_logger.info('P5 loaded test source SHA256: %s', hashlib.sha256(Path(__file__).read_bytes()).hexdigest())
 
 
 @tagged('post_install', '-at_install')
@@ -118,6 +121,9 @@ class TestPhase5(CeramicCase):
             self.reporting.get_inspection_dashboard({'customer_id': 2147483647})
 
     def test_sales_dashboard_respects_sales_order_access(self):
+        # Standard stock users intentionally have read access to all Sales
+        # Orders. Use the real personal-sales role to test its narrower scope.
+        self.sales.write({'group_ids': [Command.unlink(self.env.ref('stock.group_stock_user').id)]})
         doc = self.document()
         self.assertEqual(self.reporting.with_user(self.sales).get_inspection_dashboard()['total'], 0)
         with self.assertRaises(AccessError):
