@@ -151,7 +151,7 @@ class TestPhase6(CeramicCase):
         match = self.env['gt.ceramic.dispatch.line'].with_user(self.operator).name_search(doc.line_ids.lot_id.name)
         self.assertIn(doc.line_ids.id, [identifier for identifier, label in match])
         obs = self.observe(doc, boxes=2)
-        self.assertEqual(obs.quantity, 4)
+        self.assertEqual(obs.quantity, 2 * self.profile.pieces_per_box)
         self.assertFalse(obs.reviewed_by)
         with self.assertRaises(AccessError), self.env.cr.savepoint():
             self.env['gt.ceramic.dispatch.observation'].with_user(self.operator).create({
