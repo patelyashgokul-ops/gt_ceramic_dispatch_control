@@ -1,6 +1,74 @@
 Project 091 requirements-to-test traceability
 ============================================
 
+Phase 5 implementation boundary
+-------------------------------
+
+Phase 5 is INCOMPLETE. Source continuity audit found the unchanged final Phase 3
+addon, not Phase 4. ``.test/phase5-prerequisites.json`` records the pre-change
+hash comparison and missing source models. Physical verification snapshots
+cannot be used as completed-shipment snapshots. Existing AC claims below keep
+their original scope. ``.test/PHASE5_REPORT.rst`` records actual final execution.
+
+AC-01 through AC-35 review
+-------------------------
+
+* AC-01--AC-04: existing configuration/masters/lot behavior; Phase 1 tests.
+* AC-05--AC-08: existing packaging/area/pallet calculation behavior; Phase 1
+  tests and Phase 3 physical example. Historical completed PDF totals blocked.
+* AC-09--AC-15: existing requirements, revision, matching and availability
+  behavior; Phase 2 tests. Snapshot-based repeat-order enhancement blocked.
+* AC-16--AC-17: existing independent inspection and pallet reconciliation;
+  Phase 3 tests. Phase 5 adds submission-based queue reporting.
+* AC-18--AC-23: existing physical discrepancy detection and concurrency
+  foundations; Phase 3 tests. Persistent Phase 4 exception analytics blocked.
+* AC-24: final stock completion guard unavailable in supplied source; blocked.
+* AC-25--AC-26: authorized concession request/decision reporting blocked by
+  unavailable Phase 4 concession models and protected approval history.
+* AC-27--AC-28: Phase 3 independence, evidence and freshness foundations only;
+  Phase 4 independent concession approval/invalidation visibility blocked.
+* AC-29: authoritative final dispatch authorization unavailable; blocked.
+* AC-30--AC-31: existing standard partial/backorder/return regressions retained;
+  completed snapshot/packing-list and net historical area enhancements blocked.
+* AC-32: existing multi-company/source access tests retained. Phase 5 adds
+  operational role checks, filter validation and unauthorized company rejection.
+  Missing completed-report/PDF/export security paths are not tested.
+* AC-33: partial implementation: native OWL inspection dashboard, authorized
+  filters, mutually exclusive current verification states, grouped warehouse
+  inspection totals, drill-downs, live page freshness and inspection queue.
+  This does NOT complete the requested management readiness/mismatch/shipment/
+  concession dashboard. See models/dispatch_reporting.py, views/reporting_views.xml
+  and static/src/inspection_dashboard.*.
+* AC-34: completed customer packing-list PDF blocked; NOT IMPLEMENTED/NOT TESTED.
+* AC-35: Phase 1--3 continuity executed before changes (208 passed). Disposable
+  Phase 3 upgrade, fresh installation, Phase 5 subset tests and asset compilation
+  results are in .test/phase5-results.json. Phase 4 upgrade and full cross-phase
+  integration cannot run without Phase 4. Final completion stays open to Phase 6.
+
+Phase 5 permanent tests and verification evidence
+------------------------------------------------
+
+``tests/test_phase5.py`` has meaningful named tests for inspection dashboard
+emptiness, role boundaries, combined roles, malicious filters, company isolation,
+unavailable filter IDs, revision deduplication, excluded completed/cancelled
+pickings, correlated same-line product/shade/calibre matching, scoped drill-downs,
+local date boundaries, submission waiting duration, missing deadline behavior,
+read-only refresh/stock and snapshot preservation, live stale evaluation,
+authorized options, role-specific list/search/graph/pivot metadata, actual backend
+JS/template/SCSS bundle generation, pagination and measured fixture performance.
+
+These cover only the implemented inspection subset of P5-T01--T07, T16--T22,
+T25--T27, T55--T57, T61, T63--T66, T68--T70. They do not imply full completion of
+those requested cases. P5-T08--T15, T23--T24, T28--T54 and T58--T60/T62/T67 remain
+blocked for the required completed-snapshot/concession/PDF scope. There is no
+claim that all 70 requested cases passed. Every actual method execution is
+listed in .test/phase5-results.json; failed intermediate attempts remain retained.
+
+Backend UI contracts and asset generation are distinct from visual rendering.
+Browser/CSS/responsive/console checks are NOT TESTED. Computer Use was not used.
+PDF rendering/page inspection is NOT TESTED because the completed report is not
+implemented. Source API evidence: .test/phase5-source-verification.json.
+
 Scope: Phase 1 foundation, Phase 2 requirements/planning and Phase 3 physical
 inspection. Earlier-phase sections below retain their historical scope.
 Executed outcomes, exact databases, counts and limitations are recorded in

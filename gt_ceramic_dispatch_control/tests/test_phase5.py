@@ -49,6 +49,9 @@ class TestPhase5(CeramicCase):
 
     def test_combined_roles_allow_reporting_without_state_authority(self):
         self.manager.write({'group_ids': [Command.link(self.env.ref('gt_ceramic_dispatch_control.group_auditor').id)]})
+        with self.assertRaises(AccessError):
+            self.reporting.with_user(self.manager).get_inspection_dashboard()
+        self.manager.write({'group_ids': [Command.link(self.env.ref('stock.group_stock_user').id)]})
         data = self.reporting.with_user(self.manager).get_inspection_dashboard()
         self.assertEqual(data['total'], 0)
         doc = self.document()

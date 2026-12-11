@@ -4,6 +4,7 @@ from datetime import datetime, time, timedelta
 import logging
 
 import pytz
+from pytz.exceptions import InvalidTimeError, UnknownTimeZoneError
 
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, ValidationError
@@ -90,7 +91,7 @@ class DispatchReporting(models.Model):
                     day = value + timedelta(days=1) if advance else value
                     utc = zone.localize(datetime.combine(day, time.min)).astimezone(pytz.UTC).replace(tzinfo=None)
                     domain.append(('picking_id.scheduled_date', operator, fields.Datetime.to_string(utc)))
-        except (ValueError, TypeError, OverflowError, pytz.Error) as exc:
+        except (ValueError, TypeError, OverflowError, InvalidTimeError, UnknownTimeZoneError) as exc:
             raise ValidationError(_('Enter a valid local date range.')) from exc
         return domain
 
