@@ -1,6 +1,7 @@
 # Copyright 2026 Golok Technology. License OPL-1.
 from collections import defaultdict
 from datetime import date, datetime, timedelta
+import pytz
 
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, ValidationError
@@ -63,7 +64,7 @@ class ManagementReporting(models.Model):
                 if base.get(dimension + '_id'):
                     pending.append(('ceramic_requirement_id.ceramic_' + dimension + '_id', '=', base[dimension + '_id']))
             open_domain += ['|', ('ceramic_dispatch_ids', 'any', [('is_current', '=', True)] + prepared),
-                            ('move_ids', 'any', pending)]
+                            '&', ('ceramic_dispatch_ids', 'not any', [('is_current', '=', True)]), ('move_ids', 'any', pending)]
         for op, value in bounds:
             open_domain.append(('scheduled_date', op, value))
             header.append(('completed_at', op, value))
@@ -205,7 +206,7 @@ class ManagementReporting(models.Model):
              'value': shipment_model.search_count(scope['headers'] + [('with_concession', '=', True)]), 'unit': _('shipments'),
              'model': shipment_model._name, 'domain': scope['headers'] + [('with_concession', '=', True)]},
             {'key': 'net_area', 'label': _('Net delivered area - selected shipments, all linked returns'),
-             'value': (quantities['area_sqm'] or 0) - returned_area, 'unit': 'm2',
+             'value': None if any(v['unallocated'] for v in returned.values()) else (quantities['area_sqm'] or 0) - returned_area, 'unit': 'm2',
              'model': line_model._name, 'domain': scope['lines']}]
         mismatch_model = self.env['gt.ceramic.exception']
         mismatch_groups = mismatch_model._read_group(scope['mismatch'], ['code', 'severity', 'state'], ['__count', 'picking_id:count_distinct'])
@@ -261,6 +262,8 @@ class ManagementReporting(models.Model):
             {'key': 'return_area', 'label': _('Completed returns - return completion date'), 'value': return_area_period,
              'unit': 'm2', 'model': 'gt.ceramic.return.analysis', 'domain': return_domain}]
         return {'evaluated_at': fields.Datetime.to_string(now), 'companies': self.env['res.company'].browse(scope['companies']).mapped('display_name'),
+            'inspection_domain': self._reporting_domain(scope['base']) + [('state', '=', 'awaiting_inspection')],
+            'inspection_view_id': self.env.ref('gt_ceramic_dispatch_control.view_inspection_queue_list').id,
             'open_total': open_count, 'open_domain': scope['open'], 'cards': cards, 'quantities': quantity_cards,
             'attention': attention[offset:offset + 20], 'has_more': len(attention) > offset + 20, 'offset': offset,
             'warehouses': list(warehouses.values()), 'mismatches': mismatch_rows, 'concessions': concession_rows,
@@ -303,6 +306,13 @@ class ManagementReporting(models.Model):
         maximum = max([row['value'] for row in result] or [0])
         for row in result:
             row['percent'] = row['value'] / maximum * 100 if maximum else 0
+            start = fields.Date.to_date(row['label'])
+            stop = ((start.replace(day=28) + timedelta(days=4)).replace(day=1) if grain == 'month'
+                    else start + timedelta(days=7 if grain == 'week' else 1))
+            zone = pytz.timezone(self.env.user.tz or 'UTC')
+            utc = lambda day: fields.Datetime.to_string(zone.localize(datetime.combine(day, datetime.min.time())).astimezone(pytz.UTC).replace(tzinfo=None))
+            row['domain'] = (scope['headers'] if metric in ('shipments', 'actual_pallets') else scope['lines']) + [
+                ('completed_at', '>=', utc(start)), ('completed_at', '<', utc(stop))]
         return {'grain': grain, 'metric': metric, 'rows': result, 'unit': {'shipments': 'shipments', 'full_boxes': 'boxes', 'total_pieces': 'pieces', 'area_sqm': 'm2', 'actual_pallets': 'pallet movements'}[metric],
                 'model': 'gt.ceramic.shipment' if metric in ('shipments', 'actual_pallets') else 'gt.ceramic.shipment.line',
                 'domain': scope['headers'] if metric in ('shipments', 'actual_pallets') else scope['lines']}

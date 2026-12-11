@@ -13,4 +13,8 @@
     button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid #1987ad; outline-offset: 3px; }
     th { white-space: nowrap; }
     td { overflow-wrap: anywhere; }
+    .gt_report_grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 390px), 1fr)); gap: 1rem; }
+    .gt_trend { display: grid; grid-template-columns: 105px minmax(40px, 1fr) 90px; align-items: center; gap: 1rem; margin: .65rem 0; }
+    .gt_bar_track { background: #e4edf0; height: 14px; border-radius: 4px; }
+    .gt_bar { background: #1d687c; height: 14px; border-radius: 4px; }
 }

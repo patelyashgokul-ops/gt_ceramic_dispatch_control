@@ -100,6 +100,12 @@ export class InspectionDashboard extends Component {
         return value === null || value === undefined ? _t("Not available") : Number(value).toLocaleString(undefined, { maximumFractionDigits: 4 });
     }
 
+    openInspection() {
+        return this.action.doAction({ type: "ir.actions.act_window", name: _t("Independent Inspection Queue"),
+            res_model: "gt.ceramic.dispatch", views: [[this.state.data.inspection_view_id, "list"], [false, "form"]],
+            domain: this.state.data.inspection_domain });
+    }
+
     openDomain(domain, model = "stock.picking") {
         return this.action.doAction({ type: "ir.actions.act_window", name: _t("Physical Verification Reporting"),
             res_model: model, views: [[false, "list"], [false, "form"]], domain });
