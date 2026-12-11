@@ -14,7 +14,7 @@
     </record>
     <template id="packing_contents">
         <table class="table table-sm gt_packing_table">
-            <thead><tr><th style="width:30%">Product / SKU</th><th style="width:26%">Standard Lot / Manufacturer Batch</th><th>Shade</th><th>Calibre</th><th class="text-end">Full boxes</th><th class="text-end">Loose pieces</th><th class="text-end">Area (<t t-out="area_unit"/>)</th></tr></thead>
+            <thead><tr t-if="pallet_label"><th colspan="7" style="font-size:13px;text-align:left">Physical pallet: <t t-out="pallet_label"/></th></tr><tr><th style="width:30%">Product / SKU</th><th style="width:26%">Standard Lot / Manufacturer Batch</th><th>Shade</th><th>Calibre</th><th class="text-end">Full boxes</th><th class="text-end">Loose pieces</th><th class="text-end">Area (<t t-out="area_unit"/>)</th></tr></thead>
             <tbody><tr t-foreach="contents" t-as="content"><td><span t-field="content.product_name"/></td><td><strong>Lot: </strong><span t-field="content.lot_name"/><br/><strong>Batch: </strong><span t-field="content.batch"/></td><td><span t-field="content.shade"/></td><td><span t-field="content.calibre"/></td><td class="text-end"><span t-field="content.full_boxes"/></td><td class="text-end"><span t-field="content.loose_pieces"/></td><td class="text-end"><span t-if="area_unit == 'm2'" t-field="content.area_sqm"/><span t-else="" t-field="content.area_sqft"/></td></tr></tbody>
         </table>
     </template>
@@ -23,6 +23,7 @@
             <t t-foreach="docs" t-as="o">
                 <t t-set="company" t-value="o.company_id"/>
                 <t t-set="area_unit" t-value="o.company_id.ceramic_display_area_unit or 'm2'"/>
+                <t t-set="pallet_label" t-value="False"/>
                 <t t-call="web.external_layout">
                     <div class="page gt_ceramic_packing">
                         <style>
@@ -53,7 +54,7 @@
                             <div class="col-2"><strong>Full boxes</strong><div t-field="o.full_boxes"/></div><div class="col-2"><strong>Loose pieces</strong><div t-field="o.loose_pieces"/></div><div class="col-2"><strong>Total pieces</strong><div t-field="o.total_pieces"/></div><div class="col-2"><strong>Area (<t t-out="area_unit"/>)</strong><div t-if="area_unit == 'm2'" t-field="o.area_sqm"/><div t-else="" t-field="o.area_sqft"/></div><div class="col-2"><strong>Actual physical pallets</strong><div t-field="o.actual_pallets"/></div><div class="col-2"><strong>Unpalletized boxes</strong><div t-field="o.unpalletized_boxes"/></div>
                         </div>
                         <h2 t-if="o.pallet_ids">Physical pallet manifest</h2>
-                        <t t-foreach="o.pallet_ids" t-as="pallet"><h3>Physical pallet: <span t-field="pallet.identifier"/></h3><t t-set="contents" t-value="pallet.content_ids"/><t t-call="gt_ceramic_dispatch_control.packing_contents"/></t>
+                        <t t-foreach="o.pallet_ids" t-as="pallet"><t t-set="contents" t-value="pallet.content_ids"/><t t-call="gt_ceramic_dispatch_control.packing_contents"><t t-set="pallet_label" t-value="pallet.identifier"/></t></t>
                         <t t-set="contents" t-value="o.content_ids.filtered(lambda c: not c.pallet_id)"/>
                         <t t-if="contents"><div style="page-break-inside:avoid"><h2>Unpalletized stock</h2><t t-call="gt_ceramic_dispatch_control.packing_contents"/></div></t>
                         <p class="text-muted mt-3">This packing list records actual completed shipment contents. It is not a customs certification or certified weight document.</p>
