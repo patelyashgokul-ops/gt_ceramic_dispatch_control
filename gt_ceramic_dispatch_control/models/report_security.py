@@ -1,10 +1,23 @@
 # Copyright 2026 Golok Technology. License OPL-1.
 from odoo import _, api, models
 from odoo.exceptions import AccessError
+from odoo.orm.domains import Domain
 
 
 class ConcessionEvidence(models.Model):
     _inherit = 'ir.attachment'
+
+    def _search_res_access(self, operation, domain_operator):
+        domain = super()._search_res_access(operation, domain_operator)
+        if domain is NotImplemented or self.env.uid == 1:
+            return domain
+        actor = self.sudo(False)
+        model = actor.env['gt.ceramic.concession']
+        permitted = Domain.FALSE
+        if model.has_access('read'):
+            query = model._search(['|', ('requested_by', '=', self.env.uid), ('manager_id', '=', self.env.uid)])
+            permitted = Domain('res_id', 'in', query)
+        return domain & (Domain('res_model', '!=', model._name) | permitted)
 
     def _inaccessible_comodel_records(self, model_and_ids, operation):
         yield from super()._inaccessible_comodel_records(model_and_ids, operation)
