@@ -4,7 +4,7 @@
     'author': 'Golok Technology',
     'support': 'patelyash.gokul@gmail.com',
     'category': 'Inventory/Inventory',
-    'summary': 'Ceramic requirements, physical inspection and operational inspection reporting',
+    'summary': 'Ceramic inspection, dispatch authorization, shipment analytics and packing lists',
     'license': 'OPL-1',
     'price': 199,
     'currency': 'USD',
