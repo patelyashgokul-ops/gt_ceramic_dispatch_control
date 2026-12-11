@@ -6,6 +6,8 @@ __pycache__/
 .test/p3data/
 .test/p5data/
 .test/p5cdata/
+.test/p4_upgrade_data/
+.test/phase4_upgrade_baseline/
 .test/phase2_baseline/
 .test/*.log
 .test/*.json
