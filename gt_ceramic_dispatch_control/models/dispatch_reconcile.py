@@ -91,6 +91,12 @@ class Reconciliation(models.AbstractModel):
             req = line.requirement_id
             meta = by_lot.get(line.lot_id.id, self.env['gt.ceramic.lot.profile'])
             match = self.env['gt.ceramic.matching']._evaluate(req, line.lot_id, baselines[req.id], meta)
+            # The advisory matcher returns its first reason. Final inspection
+            # must still enforce independent lot constraints behind that reason.
+            if req.ceramic_lot_id and line.lot_id != req.ceramic_lot_id:
+                issue('REQUIRED_LOT_MISMATCH', line, req.ceramic_lot_id.id, line.lot_id.id, requirement=req)
+            elif req.ceramic_policy == 'single_lot' and baselines[req.id].get('established') and line.lot_id.id not in baselines[req.id].get('lot_ids', []):
+                issue('SINGLE_LOT_MISMATCH', line, baselines[req.id].get('lot_ids'), line.lot_id.id, requirement=req)
             if not match['eligible']:
                 code = {'SHADE_MISMATCH': 'OBSERVED_SHADE_MISMATCH', 'CALIBRE_MISMATCH': 'OBSERVED_CALIBRE_MISMATCH',
                         'MISSING_LOT_METADATA': 'MISSING_CERAMIC_METADATA'}.get(match['reason_code'], 'UNSUPPORTED_CONFIGURATION')

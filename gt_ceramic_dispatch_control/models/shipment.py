@@ -93,6 +93,7 @@ class Shipment(models.Model):
                 'baseline_lot_id': req.ceramic_lot_id.id or (baseline.get('lot_ids') or [line.lot_id.id])[0],
                 'tile_size': '%s x %s mm' % (packaging['length_mm'], packaging['width_mm']),
                 'quantity': line.quantity, 'uom_name': line.product_id.uom_id.name,
+                'stock_mode': packaging['stock_mode'], 'pieces_per_box': packaging['pieces_per_box'],
                 'full_boxes': line.boxes, 'loose_pieces': line.loose,
                 'total_pieces': req.packaging(line.quantity)['total_pieces'],
                 'area_sqm': line.area_sqm, 'area_sqft': line.area_sqft,
@@ -206,6 +207,8 @@ class ShipmentLine(models.Model):
     tile_size = fields.Char()
     quantity = fields.Float(string='Completed Stock Units')
     uom_name = fields.Char()
+    stock_mode = fields.Selection([('piece', 'Physical pieces'), ('box', 'Full boxes')], readonly=True)
+    pieces_per_box = fields.Integer(readonly=True)
     full_boxes = fields.Integer()
     loose_pieces = fields.Integer()
     total_pieces = fields.Integer()
@@ -232,6 +235,9 @@ class ShipmentLine(models.Model):
             descendants |= following
             frontier = following
         returns = self.env['gt.ceramic.return.analysis'].search([('move_id', 'in', descendants.ids)])
+        unlinked = self.env['gt.ceramic.return.analysis'].search([('company_id', 'in', self.company_id.ids),
+            ('product_id', 'in', self.product_id.ids), ('move_id.origin_returned_move_id', '=', False)])
+        returns |= unlinked
         by_key = {(line.move_id.id, line.lot_id.id): line for line in self}
         for row in returns:
             root = row._original_move()
@@ -240,6 +246,10 @@ class ShipmentLine(models.Model):
                 result[matching.id]['units'] += row.signed_quantity
             elif root.id in self.move_id.ids:
                 for line in self.filtered(lambda l: l.move_id == root):
+                    result[line.id]['unallocated'] = True
+            elif not root:
+                for line in self.filtered(lambda l: l.company_id == row.company_id and l.product_id == row.product_id
+                        and (not row.partner_id or row.partner_id.commercial_partner_id == l.partner_id)):
                     result[line.id]['unallocated'] = True
         for line in self:
             qty = result[line.id]['units']
@@ -315,6 +325,8 @@ class ReturnAnalysis(models.Model):
     shipment_line_id = fields.Many2one('gt.ceramic.shipment.line', compute='_compute_allocation', compute_sudo=False)
     allocation_state = fields.Selection([('linked', 'Reliably linked'), ('unallocated', 'Unallocated - review required')], compute='_compute_allocation')
     returned_area_sqm = fields.Float(compute='_compute_allocation', compute_sudo=False, digits=(16, 4))
+    returned_physical_pieces = fields.Float(compute='_compute_allocation', compute_sudo=False)
+    unit_basis = fields.Char(compute='_compute_allocation', compute_sudo=False)
 
     def init(self):
         self.env.cr.execute('''CREATE OR REPLACE VIEW gt_ceramic_return_analysis AS
@@ -353,6 +365,8 @@ class ReturnAnalysis(models.Model):
             row.original_move_id, row.shipment_line_id = original, line
             row.allocation_state = 'linked' if line else 'unallocated'
             row.returned_area_sqm = row.signed_quantity * line.area_sqm / line.quantity if line and line.quantity else 0
+            row.returned_physical_pieces = row.signed_quantity * (line.pieces_per_box if line.stock_mode == 'box' else 1) if line else 0
+            row.unit_basis = dict(line._fields['stock_mode'].selection).get(line.stock_mode, _('Unverified stock unit mapping')) if line else _('Unverified stock unit mapping')
 
 
 class ShipmentPicking(models.Model):

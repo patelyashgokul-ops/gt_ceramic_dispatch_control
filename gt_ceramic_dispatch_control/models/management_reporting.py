@@ -260,10 +260,11 @@ class ManagementReporting(models.Model):
         for company, warehouse, boxes, area in line_model._read_group(scope['lines'],
                 ['company_id', 'warehouse_id'], ['full_boxes:sum', 'area_sqm:sum']):
             warehouses[(company.id, warehouse.id)].update(full_boxes=boxes, area_sqm=area)
-        for company, warehouse, count in self.env['gt.ceramic.shipment.pallet']._read_group(pallet_domain, ['company_id', 'warehouse_id'], ['__count']):
+        pallet_groups = self.env['gt.ceramic.shipment.pallet']._read_group(pallet_domain, ['company_id', 'warehouse_id'], ['__count'])
+        for company, warehouse, count in pallet_groups:
             warehouses[(company.id, warehouse.id)]['actual_pallets'] = count
         if scope['material']:
-            populated = {(company.id, warehouse.id) for company, warehouse, count in self.env['gt.ceramic.shipment.pallet']._read_group(pallet_domain, ['company_id', 'warehouse_id'], ['__count'])}
+            populated = {(company.id, warehouse.id) for company, warehouse, count in pallet_groups}
             for key, row in warehouses.items():
                 if key not in populated:
                     row['actual_pallets'] = 0
@@ -282,6 +283,7 @@ class ManagementReporting(models.Model):
             return_domain.append(('partner_id.commercial_partner_id', '=', scope['base']['customer_id']))
         actual_returns = self.env['gt.ceramic.return.analysis'].search(return_domain)
         return_area_period = sum(actual_returns.mapped('returned_area_sqm'))
+        unallocated_period = actual_returns.filtered(lambda r: r.allocation_state == 'unallocated')
         consumed_domain = [('state', '=', 'consumed'), ('company_id', 'in', scope['companies'])]
         for key in ('warehouse_id', 'product_id'):
             if scope['base'].get(key):
@@ -292,8 +294,11 @@ class ManagementReporting(models.Model):
             consumed_domain.append(('consumed_at', op, value))
         quantity_cards += [{'key': 'consumed', 'label': _('Consumed concessions - consumption date'), 'value': concession_model.search_count(consumed_domain),
             'unit': _('approvals'), 'model': concession_model._name, 'domain': consumed_domain},
-            {'key': 'return_area', 'label': _('Completed returns - return completion date'), 'value': return_area_period,
-             'unit': 'm2', 'model': 'gt.ceramic.return.analysis', 'domain': return_domain}]
+            {'key': 'return_area', 'label': _('Net completed return area - return completion date'), 'value': None if unallocated_period else return_area_period,
+             'unit': 'm2', 'model': 'gt.ceramic.return.analysis', 'domain': return_domain},
+            {'key': 'return_pieces', 'label': _('Net completed return physical pieces - historical mapping'),
+             'value': None if unallocated_period else sum(actual_returns.mapped('returned_physical_pieces')),
+             'unit': _('pieces'), 'model': 'gt.ceramic.return.analysis', 'domain': return_domain}]
         return {'evaluated_at': fields.Datetime.to_string(now), 'companies': self.env['res.company'].browse(scope['companies']).mapped('display_name'),
             'inspection_domain': self._reporting_domain(scope['base']) + [('state', '=', 'awaiting_inspection')],
             'inspection_view_id': self.env.ref('gt_ceramic_dispatch_control.view_inspection_queue_list').id,
@@ -305,7 +310,7 @@ class ManagementReporting(models.Model):
             'affected_deliveries': mismatch_model._read_group(scope['mismatch'], [], ['picking_id:count_distinct'])[0][0],
             'approval_rate': approved / decided * 100 if decided else None, 'decided_requests': decided,
             'decision_hours': decision_duration, 'concession_date_basis': scope['concession_timestamp'],
-            'unallocated_returns': len(actual_returns.filtered(lambda r: r.allocation_state == 'unallocated')),
+            'unallocated_returns': len(unallocated_period),
             'net_allocation_warning': any(v['unallocated'] for v in returned.values()), 'recent': recent,
             'trend': self._shipment_trend(scope, grain, trend_metric),
             'date_semantics': _('Open: scheduled delivery. Shipments: actual stock completion. Mismatches: detection. Concessions: selected request/decision/consumption basis. Returns: actual return completion. Net: selected outbound shipments less all reliably linked returns.'),
