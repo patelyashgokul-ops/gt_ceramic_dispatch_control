@@ -49,6 +49,7 @@ class PlanLine(models.Model):
     _name = 'gt.ceramic.dispatch.line'
     _inherit = 'gt.ceramic.dispatch.detail'
     _description = 'Trusted Prepared Ceramic Execution Bucket'
+    _rec_name = 'lot_id'
     move_id = fields.Many2one('stock.move', required=True, ondelete='restrict', check_company=True)
     move_line_ids = fields.Many2many('stock.move.line')
     requirement_id = fields.Many2one('gt.ceramic.requirement', required=True, index=True, ondelete='restrict', check_company=True)
