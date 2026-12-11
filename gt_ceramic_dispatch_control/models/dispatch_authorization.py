@@ -387,7 +387,7 @@ class CompletionMove(models.Model):
 
     def _ceramic_completion_pickings(self):
         outbound = self.filtered(lambda m: m.state not in ('done', 'cancel') and m.location_dest_id.usage == 'customer'
-            and m.location_id.usage != 'customer' and not m.origin_returned_move_id)
+            and m.location_id.usage != 'customer')
         profiles = self.env['gt.ceramic.profile'].sudo().with_context(active_test=False).search([
             ('company_id', 'in', outbound.company_id.ids), ('product_id', 'in', outbound.product_id.ids)])
         keys = {(p.company_id.id, p.product_id.id) for p in profiles}

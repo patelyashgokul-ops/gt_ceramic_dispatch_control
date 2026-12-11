@@ -224,8 +224,14 @@ class ShipmentLine(models.Model):
         result = {line.id: {'units': 0, 'area_sqm': 0, 'unallocated': False} for line in self}
         if not self:
             return result
-        returns = self.env['gt.ceramic.return.analysis'].search([('company_id', 'in', self.company_id.ids),
-            ('product_id', 'in', self.product_id.ids)])
+        descendants = self.env['stock.move']
+        frontier = self.move_id
+        while frontier:
+            following = self.env['stock.move'].search([('origin_returned_move_id', 'in', frontier.ids),
+                ('company_id', 'in', self.company_id.ids), ('id', 'not in', descendants.ids)])
+            descendants |= following
+            frontier = following
+        returns = self.env['gt.ceramic.return.analysis'].search([('move_id', 'in', descendants.ids)])
         by_key = {(line.move_id.id, line.lot_id.id): line for line in self}
         for row in returns:
             root = row._original_move()
@@ -318,7 +324,7 @@ class ReturnAnalysis(models.Model):
             FROM stock_move_line ml JOIN stock_move m ON m.id=ml.move_id
             LEFT JOIN stock_picking p ON p.id=ml.picking_id
             JOIN stock_location src ON src.id=ml.location_id JOIN stock_location dst ON dst.id=ml.location_dest_id
-            WHERE ml.state='done' AND m.state='done' AND m.origin_returned_move_id IS NOT NULL
+            WHERE ml.state='done' AND m.state='done' AND (m.origin_returned_move_id IS NOT NULL OR src.usage='customer')
               AND ml.quantity_product_uom>0 AND ((src.usage='customer' AND dst.usage!='customer')
                 OR (src.usage!='customer' AND dst.usage='customer'))
               AND EXISTS (SELECT 1 FROM gt_ceramic_profile pr WHERE pr.company_id=ml.company_id AND pr.product_id=ml.product_id)
@@ -333,8 +339,10 @@ class ReturnAnalysis(models.Model):
             seen.add(move.id)
             move = move.origin_returned_move_id
             move.check_access('read')
-            if move.company_id != self.company_id or move.product_id != self.product_id:
+            if move.company_id != self.company_id or move.product_id != self.product_id or move.state != 'done':
                 return self.env['stock.move']
+        if move.location_dest_id.usage != 'customer' or move.location_id.usage == 'customer':
+            return self.env['stock.move']
         return move
 
     def _compute_allocation(self):
