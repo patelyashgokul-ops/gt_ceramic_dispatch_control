@@ -84,7 +84,7 @@ class CeramicRequirement(models.Model):
             ('location_id.usage', '!=', 'customer'), ('move_id.origin_returned_move_id', '=', False), ('quantity', '>', 0)])
 
     def _baseline(self):
-        """No completion hook: Phase 4 will enforce this at dispatch, under locking."""
+        """Resolve planning history; final dispatch rechecks it under company locking."""
         self.ensure_one()
         return self._baselines()[self.id]
 

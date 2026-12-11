@@ -172,7 +172,7 @@ class DispatchReporting(models.Model):
                 'domain': domain, 'inspection_domain': waiting,
                 'scope': 'Current open physical verification revisions; scheduled delivery dates in your timezone. Not final dispatch readiness.',
                 'freshness_scope': 'Cards show recorded workflow states. Queue freshness is evaluated live for the displayed page only; opening a verification rechecks freshness.',
-                'unavailable': 'Completed shipment and concession analytics require the missing Phase 4 source. Physical verification is not stock completion.'}
+                'unavailable': 'This inspection-only compatibility endpoint excludes completed shipments. Use the management dashboard for shipment and concession analytics.'}
 
     @api.model
     def action_inspection_reporting(self, filters=None, state=None):

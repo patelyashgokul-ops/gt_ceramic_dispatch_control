@@ -44,7 +44,7 @@ class TestPhase5(CeramicCase):
         data = self.reporting.get_inspection_dashboard()
         self.assertEqual((data['total'], data['queue'], data['cards']), (0, [], []))
         self.assertIn('Not final dispatch readiness', data['scope'])
-        self.assertIn('Phase 4', data['unavailable'])
+        self.assertIn('management dashboard', data['unavailable'])
 
     def test_configuration_only_cannot_call_reporting(self):
         for method in ('get_inspection_dashboard', 'get_inspection_filter_options', 'action_inspection_reporting'):

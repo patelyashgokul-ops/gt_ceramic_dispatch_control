@@ -174,7 +174,7 @@ class Picking(models.Model):
         return result
 
     def write(self, vals):
-        # No enforcement at stock completion: Phase 4 owns the authoritative gate.
+        # Stock completion is independently guarded by dispatch_authorization.
         tracked = self.env['gt.ceramic.dispatch'].sudo().search([('picking_id', 'in', self.ids), ('is_current', '=', True)]) if self.ids else self.env['gt.ceramic.dispatch']
         if tracked and set(vals) & {'state', 'location_id', 'location_dest_id', 'partner_id', 'move_ids', 'move_line_ids'}:
             self.env.flush_all()

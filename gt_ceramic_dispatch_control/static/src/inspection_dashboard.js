@@ -15,13 +15,14 @@ export class InspectionDashboard extends Component {
         this.state = proxy({ loading: true, error: "", data: null, options: {}, filters: {}, offset: 0, period: "all", grain: "month", metric: "shipments" });
         this.sequence = 0;
         this.optionSequence = {};
+        this.optionEpoch = 0;
         this.filterFields = [
             ["company_ids", _t("Company")], ["warehouse_id", _t("Warehouse")],
             ["customer_id", _t("Customer")], ["product_id", _t("Product")],
             ["shade_id", _t("Shade")], ["calibre_id", _t("Calibre")],
         ];
         onWillStart(() => this.refresh(true));
-        onWillUnmount(() => { this.sequence++; });
+        onWillUnmount(() => { this.sequence++; this.optionEpoch++; });
     }
 
     async refresh(loadOptions = false) {
@@ -49,6 +50,7 @@ export class InspectionDashboard extends Component {
     async changeFilter(key, event) {
         const value = event.target.value;
         if (key === "company_ids") {
+            this.optionEpoch++;
             const { date_from, date_to } = this.state.filters;
             const selected = event.target.selectedOptions ? Array.from(event.target.selectedOptions).map((option) => option.value).filter(Boolean).map(Number) : (value ? [Number(value)] : []);
             this.state.filters = selected.length ? { company_ids: selected } : {};
@@ -99,13 +101,14 @@ export class InspectionDashboard extends Component {
     }
 
     async searchOptions(key, event) {
+        const epoch = this.optionEpoch;
         const request = (this.optionSequence[key] || 0) + 1;
         this.optionSequence[key] = request;
         try {
             const choices = await this.orm.call("gt.ceramic.dispatch", "search_management_filter_options", [key, event.target.value, this.state.filters.company_ids || null]);
-            if (this.optionSequence[key] === request) this.state.options[key] = choices;
+            if (this.optionEpoch === epoch && this.optionSequence[key] === request) this.state.options[key] = choices;
         } catch {
-            if (this.optionSequence[key] === request) this.state.error = _t("Filter choices could not be loaded. Check access and try again.");
+            if (this.optionEpoch === epoch && this.optionSequence[key] === request) this.state.error = _t("Filter choices could not be loaded. Check access and try again.");
         }
     }
 
