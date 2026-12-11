@@ -157,3 +157,13 @@ class TestPhase6(CeramicCase):
             self.env['gt.ceramic.dispatch.observation'].with_user(self.operator).create({
                 'dispatch_id': doc.id, 'line_id': doc.line_ids.id, 'product_id': self.product.id,
                 'lot_id': self.lot.id, 'boxes': 2, 'inspector_boxes': 0})
+
+    def test_planning_selection_searches_stored_material_references(self):
+        doc = self.document()
+        wizard = self.env['gt.ceramic.planning'].create({
+            'sale_line_id': doc.line_ids.requirement_id.sale_line_id.id, 'mode': 'availability'})
+        row = self.env['gt.ceramic.planning.row'].create({
+            'wizard_id': wizard.id, 'lot_id': self.lot.id, 'shade_id': self.shade.id,
+            'calibre_id': self.calibre.id, 'reason_code': 'MATCH'})
+        for term in (self.lot.name, self.shade.code, self.calibre.code):
+            self.assertIn(row.id, [identifier for identifier, label in row.name_search(term)])

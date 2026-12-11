@@ -238,6 +238,7 @@ class PlanningRow(models.TransientModel):
     _name = 'gt.ceramic.planning.row'
     _description = 'Time-sensitive Ceramic Planning Result'
     _rec_name = 'display_reference'
+    _rec_names_search = ('lot_id.name', 'shade_id.code', 'calibre_id.code', 'history_line_id.picking_id.name')
 
     display_reference = fields.Char(compute='_compute_display_reference')
 
