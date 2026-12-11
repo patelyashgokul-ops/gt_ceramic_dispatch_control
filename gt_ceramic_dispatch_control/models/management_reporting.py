@@ -274,6 +274,9 @@ class ManagementReporting(models.Model):
                 warehouses[(company.id, warehouse.id)]['mismatch_deliveries'] = count
         for company, warehouse, count in shipment_model._read_group(scope['headers'] + [('with_concession', '=', True)], ['company_id', 'warehouse_id'], ['__count']):
             warehouses[(company.id, warehouse.id)]['with_concession'] = count
+        for (company_id, warehouse_id), row in warehouses.items():
+            row['open_domain'] = scope['open'] + [('picking_type_id.warehouse_id', '=', warehouse_id)]
+            row['completed_domain'] = scope['headers'] + [('warehouse_id', '=', warehouse_id)]
         recent = shipment_model.search_read(scope['headers'], ['id', 'name', 'customer_name', 'completed_at', 'full_boxes', 'area_sqm', 'actual_pallets'], limit=10, order='completed_at desc,id desc')
         return_domain = [('company_id', 'in', scope['companies'])]
         for op, value in scope['bounds']:
@@ -282,7 +285,23 @@ class ManagementReporting(models.Model):
             return_domain.append(('product_id', '=', scope['base']['product_id']))
         if scope['base'].get('customer_id'):
             return_domain.append(('partner_id.commercial_partner_id', '=', scope['base']['customer_id']))
+        if scope['base'].get('warehouse_id'):
+            return_domain.append(('picking_id.picking_type_id.warehouse_id', '=', scope['base']['warehouse_id']))
+        if (filters or {}).get('shipment_id'):
+            selected_shipment = shipment_model.browse(filters['shipment_id'])
+            return_domain += [('product_id', 'in', selected_shipment.line_ids.product_id.ids),
+                ('partner_id.commercial_partner_id', '=', selected_shipment.partner_id.id)]
         actual_returns = self.env['gt.ceramic.return.analysis'].search(return_domain)
+        if any(scope['base'].get(key) for key in ('shade_id', 'calibre_id')) or (filters or {}).get('shipment_id'):
+            # Match reliable allocations against frozen outbound material, never
+            # the lot's mutable current classification. Unallocated returns stay
+            # visible as uncertainty rather than producing a false exact zero.
+            material_domain = [('company_id', 'in', scope['companies'])] + scope['material']
+            if (filters or {}).get('shipment_id'):
+                material_domain.append(('shipment_id', '=', filters['shipment_id']))
+            matching_lines = line_model.search(material_domain)
+            actual_returns = actual_returns.filtered(lambda row: not row.shipment_line_id or row.shipment_line_id in matching_lines)
+            return_domain.append(('id', 'in', actual_returns.ids))
         return_area_period = sum(actual_returns.mapped('returned_area_sqm'))
         unallocated_period = actual_returns.filtered(lambda r: r.allocation_state == 'unallocated')
         consumed_domain = [('state', '=', 'consumed'), ('company_id', 'in', scope['companies'])]
@@ -291,6 +310,14 @@ class ManagementReporting(models.Model):
                 consumed_domain.append((key, '=', scope['base'][key]))
         if scope['base'].get('customer_id'):
             consumed_domain.append(('partner_id', '=', scope['base']['customer_id']))
+        for dimension in ('shade', 'calibre'):
+            if scope['base'].get(dimension + '_id'):
+                master = self.env['gt.ceramic.' + dimension].browse(scope['base'][dimension + '_id'])
+                consumed_domain += [('exception_id.' + dimension, '=', master.code), ('company_id', '=', master.company_id.id)]
+        if (filters or {}).get('concession_state'):
+            consumed_domain.append(('state', '=', filters['concession_state']))
+        if (filters or {}).get('shipment_id'):
+            consumed_domain.append(('picking_id', '=', shipment_model.browse(filters['shipment_id']).picking_id.id))
         for op, value in scope['bounds']:
             consumed_domain.append(('consumed_at', op, value))
         quantity_cards += [{'key': 'consumed', 'label': _('Consumed concessions - consumption date'), 'value': concession_model.search_count(consumed_domain),
@@ -319,14 +346,18 @@ class ManagementReporting(models.Model):
 
     def _shipment_trend(self, scope, grain, metric):
         group = 'completed_at:' + grain
-        counts = self.env['gt.ceramic.shipment']._read_group(scope['headers'], [group], ['__count', 'actual_pallets:sum'])
+        counts = self.env['gt.ceramic.shipment']._read_group(scope['headers'], [group], ['__count'])
         quantities = self.env['gt.ceramic.shipment.line']._read_group(scope['lines'], [group], ['full_boxes:sum', 'total_pieces:sum', 'area_sqm:sum'])
         rows = {}
         def period(value):
             value = value.date() if isinstance(value, datetime) else value
             return value.replace(day=1) if grain == 'month' else value - timedelta(days=value.weekday()) if grain == 'week' else value
-        for when, count, pallets in counts:
-            rows.setdefault(period(when), {}).update(shipments=count, actual_pallets=pallets)
+        for when, count in counts:
+            rows.setdefault(period(when), {}).update(shipments=count)
+        pallet_domain = [('content_ids', 'any', [('line_id', 'any', scope['lines'])])]
+        if metric == 'actual_pallets':
+            for when, count in self.env['gt.ceramic.shipment.pallet']._read_group(pallet_domain, [group], ['__count']):
+                rows.setdefault(period(when), {})['actual_pallets'] = count
         for when, boxes, pieces, area in quantities:
             rows.setdefault(period(when), {}).update(full_boxes=boxes, total_pieces=pieces, area_sqm=area)
         today = fields.Date.context_today(self)
@@ -350,8 +381,8 @@ class ManagementReporting(models.Model):
                     else start + timedelta(days=7 if grain == 'week' else 1))
             zone = pytz.timezone(self.env.user.tz or 'UTC')
             utc = lambda day: fields.Datetime.to_string(zone.localize(datetime.combine(day, datetime.min.time())).astimezone(pytz.UTC).replace(tzinfo=None))
-            row['domain'] = (scope['headers'] if metric in ('shipments', 'actual_pallets') else scope['lines']) + [
+            row['domain'] = (pallet_domain if metric == 'actual_pallets' else scope['headers'] if metric == 'shipments' else scope['lines']) + [
                 ('completed_at', '>=', utc(start)), ('completed_at', '<', utc(stop))]
         return {'grain': grain, 'metric': metric, 'rows': result, 'unit': {'shipments': 'shipments', 'full_boxes': 'boxes', 'total_pieces': 'pieces', 'area_sqm': 'm2', 'actual_pallets': 'pallet movements'}[metric],
-                'model': 'gt.ceramic.shipment' if metric in ('shipments', 'actual_pallets') else 'gt.ceramic.shipment.line',
-                'domain': scope['headers'] if metric in ('shipments', 'actual_pallets') else scope['lines']}
+                'model': 'gt.ceramic.shipment.pallet' if metric == 'actual_pallets' else 'gt.ceramic.shipment' if metric == 'shipments' else 'gt.ceramic.shipment.line',
+                'domain': pallet_domain if metric == 'actual_pallets' else scope['headers'] if metric == 'shipments' else scope['lines']}

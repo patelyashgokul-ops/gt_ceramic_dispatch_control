@@ -548,6 +548,10 @@ class TestPhase5Complete(CeramicCase):
         self.assertEqual(trend['model'], 'gt.ceramic.shipment.pallet')
         for row in trend['rows']:
             self.assertEqual(self.env[trend['model']].with_user(self.operator).search_count(row['domain']), row['value'])
+        self.prepared()
+        warehouse = service.get_management_dashboard()['warehouses'][0]
+        self.assertEqual(self.env['stock.picking'].with_user(self.operator).search_count(warehouse['open_domain']), 1)
+        self.assertEqual(self.env['gt.ceramic.shipment'].with_user(self.operator).search_count(warehouse['completed_domain']), 1)
 
     def test_return_cards_honor_warehouse_and_historical_material_filters(self):
         shipment = self.completed()
