@@ -60,7 +60,7 @@ class DispatchReporting(models.Model):
             ('calibre_id', 'gt.ceramic.calibre', 'calibre'),
         ):
             value = filters.get(key)
-            if value in (None, False, ''):
+            if value is None or value is False or value == '':
                 continue
             if type(value) is not int or value <= 0:
                 raise ValidationError(_('Filter identifiers must be positive integers.'))

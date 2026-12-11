@@ -57,7 +57,7 @@ class TestPhase5(CeramicCase):
 
     def test_filter_types_and_unknown_keys_rejected(self):
         for filters in ([], {'domain': []}, {'company_ids': []}, {'company_ids': [True]},
-                        {'warehouse_id': '1'}, {'date_from': True}, {'date_to': 'bad-date'},
+                        {'warehouse_id': '1'}, {'product_id': 0}, {'date_from': True}, {'date_to': 'bad-date'},
                         {'date_from': '2026-12-20', 'date_to': '2026-12-01'}):
             with self.assertRaises(ValidationError):
                 self.reporting.get_inspection_dashboard(filters)
@@ -109,6 +109,22 @@ class TestPhase5(CeramicCase):
         self.assertEqual(self.reporting.get_inspection_dashboard({'product_id': product.id})['total'], 0)
         self.assertEqual(self.reporting.search_count(self.reporting.action_inspection_reporting(selected)['domain']), 1)
         self.assertEqual(doc.warehouse_id, self.warehouse)
+
+    def test_shade_and_calibre_must_match_same_line(self):
+        picking = self.prepared(qty=4)
+        shade = self.env['gt.ceramic.shade'].with_user(self.manager).create({'company_id': self.company.id, 'name': 'Other shade', 'code': 'OTHER-S'})
+        calibre = self.env['gt.ceramic.calibre'].with_user(self.manager).create({'company_id': self.company.id, 'name': 'Other calibre', 'code': 'OTHER-C'})
+        lot = self.make_lot(name='REPORT-OTHER-LOT')
+        self.make_metadata(lot_id=lot.id, shade_id=shade.id, calibre_id=calibre.id)
+        move = picking.move_ids
+        self.env['stock.move.line'].create({'picking_id': picking.id, 'move_id': move.id,
+            'product_id': self.product.id, 'lot_id': lot.id, 'quantity': 4, 'uom_id': self.product.uom_id.id,
+            'location_id': picking.location_id.id, 'location_dest_id': picking.location_dest_id.id, 'picked': True})
+        doc = self.document(picking)
+        self.assertEqual(len(doc.line_ids), 2)
+        # Both codes exist on this picking, but not on one product/lot bucket.
+        self.assertEqual(self.reporting.get_inspection_dashboard({'shade_id': self.shade.id, 'calibre_id': calibre.id})['total'], 0)
+        self.assertEqual(self.reporting.get_inspection_dashboard({'shade_id': shade.id, 'calibre_id': calibre.id})['total'], 1)
 
     def test_timezone_uses_scheduled_date_half_open_boundaries(self):
         self.operator.tz = 'Asia/Kolkata'

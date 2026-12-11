@@ -1,5 +1,46 @@
-Ceramic Dispatch Control — Phase 3
-==================================
+Ceramic Dispatch Control — Phase 5 in progress
+=============================================
+
+Phase 5 status
+--------------
+
+The supplied source was the unchanged final Phase 3 addon, version 20.0.3.0.0.
+Phase 4 source was unavailable during this implementation. This is a partial
+Phase 5 extension, version 20.0.5.0.0, and does not imply Phase 4 completion.
+Final stock authorization, persistent mismatch/concession approval and immutable
+completed-shipment snapshots remain unavailable. See .test/PHASE5_REPORT.rst.
+
+The Inspection Dashboard reports current open physical verification revisions,
+not all open Delivery Orders and not final dispatch readiness. One current
+revision per picking prevents historical revisions inflating these counts.
+Cards show recorded workflow states; queue rows evaluate freshness live without
+performing state transitions. Opening the existing verification form also
+computes freshness. No inspection result authorizes stock completion.
+
+Filters validate authorized active company scope, warehouse, customer, product,
+shade and calibre. Product/shade/calibre predicates must match the same prepared
+line. Date ranges apply to scheduled delivery dates, using the user's timezone
+with inclusive local start date and exclusive midnight after the end date.
+Shortcuts use that same timezone. Without dates, all open inspection dates are
+included. The default scope is the current active company; the backend accepts
+an explicit list of active authorized companies, while the dashboard selector
+selects one company. Option lists are limited to 200 accessible choices.
+
+The queue shows submission-based waiting hours, responsible users, physical
+boxes and registered pallets; these are inspection quantities, not dispatched
+quantities. Scheduled date alone determines overdue status. Queue pages contain
+20 rows. Warehouse totals group current inspection revisions once per company
+and assigned warehouse, explicitly identifying an unresolved warehouse.
+Native list/form/search, graph/pivot and authorized standard exports reuse the
+existing models and access controls. Configuration-only roles receive no
+dashboard access. No new operational ACL or stock completion bypass is added.
+
+Completed-shipment analytics, customer packing lists, return conversions and
+concession analytics cannot use these pre-completion verification snapshots as
+historical shipment evidence. Those features await the actual Phase 4 source.
+No customer PDF, portal publishing or automatic email is provided by this partial
+implementation. No release archive is created. Earlier-phase documentation
+below describes the original delivered foundation.
 
 Copyright 2026 Golok Technology. OPL-1. Support: patelyash.gokul@gmail.com
 
@@ -198,7 +239,7 @@ and REQUIREMENTS_TRACEABILITY.rst for the final verification boundaries.
 
 
 Physical dispatch inspection (Phase 3)
--------------------------------------
+--------------------------------------
 
 Use an open confirmed outgoing customer Delivery Order with ceramic-controlled
 products and confirmed ceramic requirements. In standard Detailed Operations,

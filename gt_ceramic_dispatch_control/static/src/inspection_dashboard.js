@@ -73,8 +73,9 @@ export class InspectionDashboard extends Component {
             delete this.state.filters.date_to;
         } else if (mode !== "custom") {
             const start = mode === "week" ? today.startOf("week") : mode === "month" ? today.startOf("month") : mode === "30" ? today.minus({ days: 29 }) : today;
+            const end = mode === "week" ? today.endOf("week") : mode === "month" ? today.endOf("month") : today;
             this.state.filters.date_from = start.toISODate();
-            this.state.filters.date_to = today.toISODate();
+            this.state.filters.date_to = end.toISODate();
         }
         this.state.offset = 0;
         await this.refresh();
