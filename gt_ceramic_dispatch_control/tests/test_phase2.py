@@ -406,7 +406,9 @@ class TestPhase2(CeramicCase):
         self.deliver(line)
         lot = self.make_lot(name='CONFLICT')
         self.make_metadata(lot_id=lot.id)
-        self.deliver(line, lot=lot)
+        # Contradictory pre-enforcement history is a migration fixture. The
+        # authoritative completion guard separately rejects creating it now.
+        self.deliver(line, lot=lot, legacy=True)
         self.assertEqual(line.ceramic_requirement_id._baseline()['reason_code'], 'HISTORY_CONFLICT')
 
     def test_p2_t49_return_traceability(self):
