@@ -61,7 +61,7 @@ class TestPhase5(CeramicCase):
 
     def test_filter_types_and_unknown_keys_rejected(self):
         for filters in ([], {'domain': []}, {'company_ids': []}, {'company_ids': [True]},
-                        {'warehouse_id': '1'}, {'product_id': 0}, {'date_from': True}, {'date_to': 'bad-date'},
+                        {'warehouse_id': '1'}, {'product_id': 0}, {'date_from': True}, {'date_from': 0}, {'date_to': []}, {'date_to': 'bad-date'},
                         {'date_from': '2026-12-20', 'date_to': '2026-12-01'}):
             with self.assertRaises(ValidationError):
                 self.reporting.get_inspection_dashboard(filters)

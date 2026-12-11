@@ -87,7 +87,7 @@ class DispatchReporting(models.Model):
         if line_domain:
             domain.append(('line_ids', 'any', line_domain))
         start, end = filters.get('date_from'), filters.get('date_to')
-        if any(v and (not isinstance(v, str) or len(v) != 10) for v in (start, end)):
+        if any(not (v is None or v is False or v == '') and (not isinstance(v, str) or len(v) != 10) for v in (start, end)):
             raise ValidationError(_('Enter dates as YYYY-MM-DD.'))
         try:
             dates = [fields.Date.to_date(v) if v else None for v in (start, end)]
@@ -178,7 +178,7 @@ class DispatchReporting(models.Model):
     def action_inspection_reporting(self, filters=None, state=None):
         domain = self._reporting_domain(filters)
         if state is not None:
-            if state not in dict(self._fields['state'].selection):
+            if not isinstance(state, str) or state not in dict(self._fields['state'].selection):
                 raise ValidationError(_('Invalid verification state.'))
             domain.append(('state', '=', state))
         return {'type': 'ir.actions.act_window', 'name': _('Physical Verification Reporting'),
