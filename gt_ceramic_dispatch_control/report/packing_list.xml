@@ -30,6 +30,7 @@
                             .gt_ceramic_packing h1 {font-size:25px;color:#163b4b;margin-bottom:12px;}
                             .gt_ceramic_packing h2 {font-size:16px;color:#163b4b;margin:16px 0 8px;}
                             .gt_ceramic_packing h3 {font-size:13px;margin:12px 0 6px;}
+                            .gt_ceramic_packing h2, .gt_ceramic_packing h3 {page-break-after:avoid;}
                             .gt_packing_table {width:100%;table-layout:fixed;border-collapse:collapse;}
                             .gt_packing_table th {background:#edf3f5;border-bottom:1px solid #839ca7;padding:7px 5px;}
                             .gt_packing_table td {padding:6px 5px;border-bottom:1px solid #dce4e8;vertical-align:top;overflow-wrap:anywhere;word-wrap:break-word;}
