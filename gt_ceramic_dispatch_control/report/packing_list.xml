@@ -55,7 +55,7 @@
                         <h2 t-if="o.pallet_ids">Physical pallet manifest</h2>
                         <t t-foreach="o.pallet_ids" t-as="pallet"><h3>Physical pallet: <span t-field="pallet.identifier"/></h3><t t-set="contents" t-value="pallet.content_ids"/><t t-call="gt_ceramic_dispatch_control.packing_contents"/></t>
                         <t t-set="contents" t-value="o.content_ids.filtered(lambda c: not c.pallet_id)"/>
-                        <t t-if="contents"><h2>Unpalletized stock</h2><t t-call="gt_ceramic_dispatch_control.packing_contents"/></t>
+                        <t t-if="contents"><div style="page-break-inside:avoid"><h2>Unpalletized stock</h2><t t-call="gt_ceramic_dispatch_control.packing_contents"/></div></t>
                         <p class="text-muted mt-3">This packing list records actual completed shipment contents. It is not a customs certification or certified weight document.</p>
                     </div>
                 </t>
