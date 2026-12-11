@@ -571,7 +571,7 @@ class TestPhase5Complete(CeramicCase):
 
     def test_consumed_concession_card_honors_material_and_state_filters(self):
         doc, request, evidence = self.approved_deviation()
-        doc.picking_id._action_done()
+        doc.picking_id.with_user(self.operator)._action_done()
         service = self.env['gt.ceramic.dispatch'].with_user(self.operator)
         actual = self.env['gt.ceramic.lot.profile'].search([('lot_id','=',doc.line_ids.lot_id.id)])
         for filters, expected in (({'shade_id':self.shade.id},0),({'shade_id':actual.shade_id.id},1),({'concession_state':'submitted'},0)):
