@@ -3,7 +3,7 @@
     <record id="paperformat_ceramic_packing" model="report.paperformat">
         <field name="name">Ceramic Packing List A4 Landscape</field><field name="format">A4</field>
         <field name="orientation">Landscape</field><field name="margin_top">38</field><field name="margin_bottom">18</field>
-        <field name="margin_left">12</field><field name="margin_right">12</field><field name="header_spacing">8</field><field name="dpi">90</field>
+        <field name="margin_left">12</field><field name="margin_right">12</field><field name="header_spacing">25</field><field name="dpi">96</field>
     </record>
     <record id="action_ceramic_packing_list" model="ir.actions.report">
         <field name="name">Ceramic Packing List</field><field name="model">gt.ceramic.shipment</field>
