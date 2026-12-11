@@ -1,226 +1,536 @@
 Project 091 requirements-to-test traceability
 ============================================
 
-Phase 5 implementation boundary
--------------------------------
+Current completion implementation supersedes earlier partial reports.
 
-Phase 5 is INCOMPLETE. Source continuity audit found the unchanged final Phase 3
-addon, not Phase 4. ``.test/phase5-prerequisites.json`` records the pre-change
-hash comparison and missing source models. Physical verification snapshots
-cannot be used as completed-shipment snapshots. Existing AC claims below keep
-their original scope. ``.test/PHASE5_REPORT.rst`` records actual final execution.
+The supplied starting source was Phase 3. Final authorization/concession/snapshot prerequisites were implemented here. External Phase 4 migration compatibility is unverified. AC-35 remains open through Phase 6.
 
-AC-01 through AC-35 review
--------------------------
+Backend UI contracts are distinct from unobserved browser/CSS/responsive/console checks. No Computer Use was used.
 
-* AC-01--AC-04: existing configuration/masters/lot behavior; Phase 1 tests.
-* AC-05--AC-08: existing packaging/area/pallet calculation behavior; Phase 1
-  tests and Phase 3 physical example. Historical completed PDF totals blocked.
-* AC-09--AC-15: existing requirements, revision, matching and availability
-  behavior; Phase 2 tests. Snapshot-based repeat-order enhancement blocked.
-* AC-16--AC-17: existing independent inspection and pallet reconciliation;
-  Phase 3 tests. Phase 5 adds submission-based queue reporting.
-* AC-18--AC-23: existing physical discrepancy detection and concurrency
-  foundations; Phase 3 tests. Persistent Phase 4 exception analytics blocked.
-* AC-24: final stock completion guard unavailable in supplied source; blocked.
-* AC-25--AC-26: authorized concession request/decision reporting blocked by
-  unavailable Phase 4 concession models and protected approval history.
-* AC-27--AC-28: Phase 3 independence, evidence and freshness foundations only;
-  Phase 4 independent concession approval/invalidation visibility blocked.
-* AC-29: authoritative final dispatch authorization unavailable; blocked.
-* AC-30--AC-31: existing standard partial/backorder/return regressions retained;
-  completed snapshot/packing-list and net historical area enhancements blocked.
-* AC-32: existing multi-company/source access tests retained. Phase 5 adds
-  operational role checks, filter validation and unauthorized company rejection.
-  Missing completed-report/PDF/export security paths are not tested.
-* AC-33: partial implementation: native OWL inspection dashboard, authorized
-  filters, mutually exclusive current verification states, grouped warehouse
-  inspection totals, drill-downs, live page freshness and inspection queue.
-  This does NOT complete the requested management readiness/mismatch/shipment/
-  concession dashboard. See models/dispatch_reporting.py, views/reporting_views.xml
-  and static/src/inspection_dashboard.*.
-* AC-34: completed customer packing-list PDF blocked; NOT IMPLEMENTED/NOT TESTED.
-* AC-35: Phase 1--3 continuity executed before changes (208 passed). Disposable
-  Phase 3 upgrade, fresh installation, Phase 5 subset tests and asset compilation
-  results are in .test/phase5-results.json. Phase 4 upgrade and full cross-phase
-  integration cannot run without Phase 4. Final completion stays open to Phase 6.
-
-Phase 5 permanent tests and verification evidence
-------------------------------------------------
-
-``tests/test_phase5.py`` has meaningful named tests for inspection dashboard
-emptiness, role boundaries, combined roles, malicious filters, company isolation,
-unavailable filter IDs, revision deduplication, excluded completed/cancelled
-pickings, correlated same-line product/shade/calibre matching, scoped drill-downs,
-local date boundaries, submission waiting duration, missing deadline behavior,
-read-only refresh/stock and snapshot preservation, live stale evaluation,
-authorized options, role-specific list/search/graph/pivot metadata, actual backend
-JS/template/SCSS bundle generation, pagination and measured fixture performance.
-
-These cover only the implemented inspection subset of P5-T01--T07, T16--T22,
-T25--T27, T55--T57, T61, T63--T66, T68--T70. They do not imply full completion of
-those requested cases. P5-T08--T15, T23--T24, T28--T54 and T58--T60/T62/T67 remain
-blocked for the required completed-snapshot/concession/PDF scope. There is no
-claim that all 70 requested cases passed. Every actual method execution is
-listed in .test/phase5-results.json; failed intermediate attempts remain retained.
-
-Backend UI contracts and asset generation are distinct from visual rendering.
-Browser/CSS/responsive/console checks are NOT TESTED. Computer Use was not used.
-PDF rendering/page inspection is NOT TESTED because the completed report is not
-implemented. Source API evidence: .test/phase5-source-verification.json.
-
-Final executed Phase 5 subset results
+AC-01: Company product configuration
 ------------------------------------
 
-Final source: Phase 1 (41), Phase 2 (76), Phase 3 (91) and Phase 5 subset (21)
-methods all executed: 229 passed, zero failed, zero errors. A separate final fresh
-installation executed all 21 Phase 5 methods successfully. Five non-rendering
-JavaScript component checks passed. Actual native backend JS/XML/SCSS bundle
-generation passed. Existing independent-transaction inspection races passed again
-on a separately created disposable clone, preserving the reusable regression DB.
+IMPLEMENTED; associated backend suite PASSED
 
-Full evidence and the exact logs are in .test/phase5-results.json,
-.test/phase5-final-evidence.json and .test/PHASE5_REPORT.rst. The 35 per-criterion
-records (source files, actual method identifiers, execution scope, UI boundary,
-limitations and release requirements) are in .test/phase5-acceptance-results.json.
-All 70 requested case identifiers are explicitly classified in
-.test/phase5-test-case-results.json; blocked and partially tested cases are not
-marked fully passed. Prior failed attempts remain in their original logs.
+Source: models/profile.py, models/masters.py, models/lot_profile.py
 
-Phase 5 remains INCOMPLETE / NOT READY FOR PHASE 6. Final readiness, concessions,
-completed shipment snapshots/reports and customer packing-list PDF are still
-blocked by the unavailable Phase 4 source. AC-33 is partial; AC-34 is blocked;
-AC-35 remains open. Visual browser/CSS/responsive and actual PDF rendering/page
-inspection remain unverified. No Computer Use or release archive was created.
+Tests: TestPhase1.test_archived_variants_keep_configuration_protection, TestPhase1.test_backend_ui_contract, TestPhase1.test_company_settings_and_role_privileges, TestPhase1.test_default_master_codes_are_normalized, TestPhase1.test_default_numeric_inputs_are_validated, TestPhase1.test_p1_t01_install, TestPhase1.test_p1_t02_valid_profile, TestPhase1.test_p1_t03_duplicate_profile, TestPhase1.test_p1_t04_shared_product, TestPhase1.test_p1_t05_dimensions, TestPhase1.test_p1_t06_pieces, TestPhase1.test_p1_t07_pallet_boxes, TestPhase1.test_p1_t08_nominal_area, TestPhase1.test_p1_t09_printed_coverage, TestPhase1.test_p1_t10_square_feet, TestPhase1.test_p1_t11_piece_box_conversion, TestPhase1.test_p1_t12_normalization, TestPhase1.test_p1_t13_prohibit_loose, TestPhase1.test_p1_t14_fractional_pieces, TestPhase1.test_p1_t15_pallet_remainders, TestPhase1.test_p1_t16_pallet_estimates, TestPhase1.test_p1_t17_invalid_numbers, TestPhase1.test_p1_t18_shade_normalization, TestPhase1.test_p1_t19_duplicate_shade, TestPhase1.test_p1_t20_calibre_leading_zeros, TestPhase1.test_p1_t21_duplicate_calibre, TestPhase1.test_p1_t22_codes_other_company, TestPhase1.test_p1_t23_lot_metadata, TestPhase1.test_p1_t24_invalid_lot_product, TestPhase1.test_p1_t25_duplicate_lot_profile, TestPhase1.test_p1_t26_cross_company_relations, TestPhase1.test_p1_t27_unauthorized_create, TestPhase1.test_p1_t28_unauthorized_write_archive_delete, TestPhase1.test_p1_t29_auditor_read_only, TestPhase1.test_p1_t30_company_boundaries, TestPhase1.test_p1_t31_packaging_history, TestPhase1.test_p1_t32_lot_history, TestPhase1.test_p1_t33_master_references, TestPhase1.test_p1_t34_snapshot, TestPhase1.test_p1_t35_ordinary_stock_regression, TestPhase1.test_pending_and_completed_history
 
-Scope: Phase 1 foundation, Phase 2 requirements/planning and Phase 3 physical
-inspection. Earlier-phase sections below retain their historical scope.
-Executed outcomes, exact databases, counts and limitations are recorded in
-``.test/PHASE2_REPORT.rst`` and the machine-readable evidence it references.
-Test names describe business assertions; implementation is not proof of a pass.
+Exact results and per-criterion limitations: .test/phase5-acceptance-results.json.
 
-Phase 1 continuity
-------------------
-
-AC-01--AC-08: product/company configuration, master normalization, standard lot
-classification, packaging calculations, UoM and historical protection are covered
-by ``tests/test_phase1.py``: P1-T01--P1-T35 plus six extended regressions (41
-methods). Those methods also execute in the Phase 2 install/upgrade suites.
-
-Phase 2 primary criteria
------------------------
-
-* AC-09, customer shade: P2-T01, T03, T06, T09, T22--T23, T38, T45.
-* AC-10, customer calibre: P2-T03, T07, T10, T22, T24, T38, T45.
-* AC-11, single lot: P2-T15, T26, T43--T48, T51.
-* AC-12, explicit mixed policy: P2-T27, T42; business reason and explicit code
-  constraints remain mandatory. Historical combinations require selection.
-* AC-13, sales-to-delivery propagation: P2-T13--T18, T19, T43--T44, T49, T58,
-  ``test_two_step_route_propagation``, ``test_summary_quantities_and_packaging``.
-* AC-14, previous delivery matching: P2-T35--T42, T49--T51, T53, T55. Legacy
-  current metadata is disclosed and acknowledgement is required in the copying
-  action; exact-lot shortages do not substitute another lot.
-* AC-15, warehouse visibility: P2-T28--T34,
-  ``test_owned_and_external_stock_excluded``. Standard quants are authoritative;
-  metadata matching and stock sufficiency are separate results.
-
-Foundations for later acceptance
---------------------------------
-
-* AC-18--AC-21: P2-T05, T22--T27, T48 provide structured product/shade/calibre/
-  missing-metadata matching detection. Final dispatch enforcement is deferred.
-* AC-28: P2-T13--T16, T19--T21, T54, T56--T57,
-  ``test_revision_keeps_reservations_and_reports_mismatch`` and
-  ``test_snapshot_survives_product_name_change`` establish immutable revisions,
-  reasons, stable packaging, rollback, and stale-edit rejection. Concessions and
-  later material-change dispatch controls are outside Phase 2.
-* AC-30: P2-T17--T18, T43--T48, T58 and two-step route test cover standard splits,
-  backorders and revision identity. Phase 4 completion enforcement remains open.
-* AC-31: P2-T49--T51, delivery summary test: original history, related completed
-  returns, gross/returned/net units, persistent original baseline.
-* AC-32: P2-T06--T08, T30, T37, T52--T55,
-  ``test_real_other_company_configuration``, ``test_operator_and_auditor_views``,
-  ``test_company_and_move_reference_tampering``,
-  ``test_actual_sales_user_confirmation_and_revision`` and ordinary-user test.
-  This verifies the Phase 2 boundary, not future operational workflows.
-* AC-35: static checks, disposable fresh installation, Phase 1 clone upgrade,
-  all project regressions, backend view contracts, transaction failure tests,
-  plus independent PostgreSQL-connection revision race in ``.test/concurrency.py``.
-  Visual/CSS/responsive rendering is not tested under the user's preference.
-
-P2-T01--P2-T60 method index
--------------------------
-
-Permanent methods in ``tests/test_phase2.py`` are named ``test_p2_tNN_*`` with
-one method per requested case, plus 16 extended checks (76 Phase 2 methods total).
-The second review adds ``test_audit_unrelated_move_requirement_fields`` (source
-access and user-specific computed-value caching),
-``test_audit_ordinary_line_conversion_requires_role`` (product/order conversion
-role boundary, line/order company consistency and exact fractional validation
-using the trusted order company), and
-``test_audit_note_revision_preserves_archived_codes`` (unchanged
-historical references during a notes-only revision). These three tests first
-reproduced defects in p2-audit-20261210_153122.log before the fixes.
-T57 tests stale competing revisions and sequence stability. The separate race
-uses two real PostgreSQL connections, tests transaction retry, and asserts one
-revision ID and revision number. Tests never use a production database.
-
-Phase exclusions
-----------------
-
-Phase 4 final stock completion blocking/concessions, Phase 5 reporting and
-publication assets are deferred. No release ZIP or publication readiness is
-claimed. Advisory services do not create reservations or substitute lots;
-standard Odoo reservation behavior remains in force.
-
-
-Phase 3 criteria and permanent method index
+AC-02: Dimensions and packaging validation
 ------------------------------------------
 
-All 76 requested cases have named permanent methods ``test_p3_tNN_*`` in
-``tests/test_phase3.py``. The method name and assertions are the lookup index;
-execution, counts and exact logs are in ``.test/phase3-results.json``. Cases
-T72--T74 include deterministic database/lifecycle assertions; actual concurrent
-connections are separately exercised by ``.test/concurrency_phase3.py``.
+IMPLEMENTED; associated backend suite PASSED
 
-* AC-16: T01--T21, T34--T46, T47--T52. Operator physical observations and assigned
-  independent inspector recounts remain separate. No expected-to-actual copy.
-* AC-17: T22--T33; ``test_exact_pallet_reconciliation_example``,
-  ``test_source_package_scope``, ``test_package_role_and_missing_contents``,
-  ``test_mixed_nonceramic_package_scope`` and
-  ``test_mixed_product_pallet_preserves_separate_reconciliation``.
-* AC-18: T12, T34, ``test_mixed_nonceramic_package_scope``.
-* AC-19: T14, T36; wrong printed codes remain visible and block verification.
-* AC-20: T15, T37; independent manufacturer-code observations are retained.
-* AC-21: T07, T13--T15, T35, T38, T71; central matching reuses Phase 2 metadata
-  and historical baseline rules; missing/unknown data cannot silently pass.
-* AC-22: T08--T09, T16--T21, T39--T42, T61 and T75. Lot buckets prevent offsetting
-  shortages/overages from being hidden by an overall matching quantity or area.
-* AC-23: T24--T27, T72--T74 and real preparation/pallet/replacement races.
-* AC-27 (foundation): T42--T49, ``test_submitted_operator_and_inspector_evidence_protected``.
-  Role/state enforcement is server-side; no self-inspection. Manager concession
-  approval remains deferred to Phase 4.
-* AC-28: T53--T60, T68; canonical planned/physical/evidence fingerprints,
-  protected submitted evidence, immutable snapshots, controlled revision history.
-  ``test_context_defaults_cannot_forge_evidence`` and
-  ``test_context_attachment_cannot_bypass_finalization`` cover context tampering.
-* AC-30 (foundation): T61--T64, ``test_partial_unpicked_move_is_not_shortage`` and
-  ``test_completed_lifecycle_allows_pallet_identifier_reuse``. Standard backorders
-  retain requirements and do not inherit verification/pallet counts/pass status.
-* AC-31 (foundation): Phase 2 return tests remain in the regression suites. T05
-  rejects customer-origin operations; no custom return workflow is introduced.
-* AC-32: T27, T48--T49, T65--T68, real restricted-user environments and
-  ``test_real_two_company_verification_isolation``. Company/source/child/evidence/
-  snapshot boundaries are checked with equivalent company data and pallet IDs.
-* AC-34 (data foundation): T51--T52 and the pallet example verify physical data
-  for a future packing list. The packing-list PDF remains excluded.
-* AC-35: syntax/XML/manifest, disposable installation and Phase 2 clone upgrade,
-  all Phase 1/2 regressions, 76 requested tests plus extended checks, backend native
-  view architecture/actions/domains/required fields/role contracts, rollback,
-  standard package operations and real independent PostgreSQL races. Visual
-  browser/CSS/responsive rendering remains unobserved and is documented as such.
+Source: models/profile.py, models/masters.py, models/lot_profile.py
 
-AC-24 and AC-29 are NOT complete. Phase 4 must reuse the freshness/reconciliation
-services at the actual standard stock completion boundary and implement final
-transactional enforcement/authorization. No manager concession approval, final
-shipment snapshot, dashboard, PDF or publication readiness is claimed.
+Tests: TestPhase1.test_archived_variants_keep_configuration_protection, TestPhase1.test_backend_ui_contract, TestPhase1.test_company_settings_and_role_privileges, TestPhase1.test_default_master_codes_are_normalized, TestPhase1.test_default_numeric_inputs_are_validated, TestPhase1.test_p1_t01_install, TestPhase1.test_p1_t02_valid_profile, TestPhase1.test_p1_t03_duplicate_profile, TestPhase1.test_p1_t04_shared_product, TestPhase1.test_p1_t05_dimensions, TestPhase1.test_p1_t06_pieces, TestPhase1.test_p1_t07_pallet_boxes, TestPhase1.test_p1_t08_nominal_area, TestPhase1.test_p1_t09_printed_coverage, TestPhase1.test_p1_t10_square_feet, TestPhase1.test_p1_t11_piece_box_conversion, TestPhase1.test_p1_t12_normalization, TestPhase1.test_p1_t13_prohibit_loose, TestPhase1.test_p1_t14_fractional_pieces, TestPhase1.test_p1_t15_pallet_remainders, TestPhase1.test_p1_t16_pallet_estimates, TestPhase1.test_p1_t17_invalid_numbers, TestPhase1.test_p1_t18_shade_normalization, TestPhase1.test_p1_t19_duplicate_shade, TestPhase1.test_p1_t20_calibre_leading_zeros, TestPhase1.test_p1_t21_duplicate_calibre, TestPhase1.test_p1_t22_codes_other_company, TestPhase1.test_p1_t23_lot_metadata, TestPhase1.test_p1_t24_invalid_lot_product, TestPhase1.test_p1_t25_duplicate_lot_profile, TestPhase1.test_p1_t26_cross_company_relations, TestPhase1.test_p1_t27_unauthorized_create, TestPhase1.test_p1_t28_unauthorized_write_archive_delete, TestPhase1.test_p1_t29_auditor_read_only, TestPhase1.test_p1_t30_company_boundaries, TestPhase1.test_p1_t31_packaging_history, TestPhase1.test_p1_t32_lot_history, TestPhase1.test_p1_t33_master_references, TestPhase1.test_p1_t34_snapshot, TestPhase1.test_p1_t35_ordinary_stock_regression, TestPhase1.test_pending_and_completed_history
+
+Exact results and per-criterion limitations: .test/phase5-acceptance-results.json.
+
+AC-03: Shade/calibre masters
+----------------------------
+
+IMPLEMENTED; associated backend suite PASSED
+
+Source: models/profile.py, models/masters.py, models/lot_profile.py
+
+Tests: TestPhase1.test_archived_variants_keep_configuration_protection, TestPhase1.test_backend_ui_contract, TestPhase1.test_company_settings_and_role_privileges, TestPhase1.test_default_master_codes_are_normalized, TestPhase1.test_default_numeric_inputs_are_validated, TestPhase1.test_p1_t01_install, TestPhase1.test_p1_t02_valid_profile, TestPhase1.test_p1_t03_duplicate_profile, TestPhase1.test_p1_t04_shared_product, TestPhase1.test_p1_t05_dimensions, TestPhase1.test_p1_t06_pieces, TestPhase1.test_p1_t07_pallet_boxes, TestPhase1.test_p1_t08_nominal_area, TestPhase1.test_p1_t09_printed_coverage, TestPhase1.test_p1_t10_square_feet, TestPhase1.test_p1_t11_piece_box_conversion, TestPhase1.test_p1_t12_normalization, TestPhase1.test_p1_t13_prohibit_loose, TestPhase1.test_p1_t14_fractional_pieces, TestPhase1.test_p1_t15_pallet_remainders, TestPhase1.test_p1_t16_pallet_estimates, TestPhase1.test_p1_t17_invalid_numbers, TestPhase1.test_p1_t18_shade_normalization, TestPhase1.test_p1_t19_duplicate_shade, TestPhase1.test_p1_t20_calibre_leading_zeros, TestPhase1.test_p1_t21_duplicate_calibre, TestPhase1.test_p1_t22_codes_other_company, TestPhase1.test_p1_t23_lot_metadata, TestPhase1.test_p1_t24_invalid_lot_product, TestPhase1.test_p1_t25_duplicate_lot_profile, TestPhase1.test_p1_t26_cross_company_relations, TestPhase1.test_p1_t27_unauthorized_create, TestPhase1.test_p1_t28_unauthorized_write_archive_delete, TestPhase1.test_p1_t29_auditor_read_only, TestPhase1.test_p1_t30_company_boundaries, TestPhase1.test_p1_t31_packaging_history, TestPhase1.test_p1_t32_lot_history, TestPhase1.test_p1_t33_master_references, TestPhase1.test_p1_t34_snapshot, TestPhase1.test_p1_t35_ordinary_stock_regression, TestPhase1.test_pending_and_completed_history
+
+Exact results and per-criterion limitations: .test/phase5-acceptance-results.json.
+
+AC-04: Standard lot classification
+----------------------------------
+
+IMPLEMENTED; associated backend suite PASSED
+
+Source: models/profile.py, models/masters.py, models/lot_profile.py
+
+Tests: TestPhase1.test_archived_variants_keep_configuration_protection, TestPhase1.test_backend_ui_contract, TestPhase1.test_company_settings_and_role_privileges, TestPhase1.test_default_master_codes_are_normalized, TestPhase1.test_default_numeric_inputs_are_validated, TestPhase1.test_p1_t01_install, TestPhase1.test_p1_t02_valid_profile, TestPhase1.test_p1_t03_duplicate_profile, TestPhase1.test_p1_t04_shared_product, TestPhase1.test_p1_t05_dimensions, TestPhase1.test_p1_t06_pieces, TestPhase1.test_p1_t07_pallet_boxes, TestPhase1.test_p1_t08_nominal_area, TestPhase1.test_p1_t09_printed_coverage, TestPhase1.test_p1_t10_square_feet, TestPhase1.test_p1_t11_piece_box_conversion, TestPhase1.test_p1_t12_normalization, TestPhase1.test_p1_t13_prohibit_loose, TestPhase1.test_p1_t14_fractional_pieces, TestPhase1.test_p1_t15_pallet_remainders, TestPhase1.test_p1_t16_pallet_estimates, TestPhase1.test_p1_t17_invalid_numbers, TestPhase1.test_p1_t18_shade_normalization, TestPhase1.test_p1_t19_duplicate_shade, TestPhase1.test_p1_t20_calibre_leading_zeros, TestPhase1.test_p1_t21_duplicate_calibre, TestPhase1.test_p1_t22_codes_other_company, TestPhase1.test_p1_t23_lot_metadata, TestPhase1.test_p1_t24_invalid_lot_product, TestPhase1.test_p1_t25_duplicate_lot_profile, TestPhase1.test_p1_t26_cross_company_relations, TestPhase1.test_p1_t27_unauthorized_create, TestPhase1.test_p1_t28_unauthorized_write_archive_delete, TestPhase1.test_p1_t29_auditor_read_only, TestPhase1.test_p1_t30_company_boundaries, TestPhase1.test_p1_t31_packaging_history, TestPhase1.test_p1_t32_lot_history, TestPhase1.test_p1_t33_master_references, TestPhase1.test_p1_t34_snapshot, TestPhase1.test_p1_t35_ordinary_stock_regression, TestPhase1.test_pending_and_completed_history
+
+Exact results and per-criterion limitations: .test/phase5-acceptance-results.json.
+
+AC-05: Piece/box conversion
+---------------------------
+
+IMPLEMENTED; associated backend suite PASSED
+
+Source: models/profile.py, models/masters.py, models/lot_profile.py
+
+Tests: TestPhase1.test_archived_variants_keep_configuration_protection, TestPhase1.test_backend_ui_contract, TestPhase1.test_company_settings_and_role_privileges, TestPhase1.test_default_master_codes_are_normalized, TestPhase1.test_default_numeric_inputs_are_validated, TestPhase1.test_p1_t01_install, TestPhase1.test_p1_t02_valid_profile, TestPhase1.test_p1_t03_duplicate_profile, TestPhase1.test_p1_t04_shared_product, TestPhase1.test_p1_t05_dimensions, TestPhase1.test_p1_t06_pieces, TestPhase1.test_p1_t07_pallet_boxes, TestPhase1.test_p1_t08_nominal_area, TestPhase1.test_p1_t09_printed_coverage, TestPhase1.test_p1_t10_square_feet, TestPhase1.test_p1_t11_piece_box_conversion, TestPhase1.test_p1_t12_normalization, TestPhase1.test_p1_t13_prohibit_loose, TestPhase1.test_p1_t14_fractional_pieces, TestPhase1.test_p1_t15_pallet_remainders, TestPhase1.test_p1_t16_pallet_estimates, TestPhase1.test_p1_t17_invalid_numbers, TestPhase1.test_p1_t18_shade_normalization, TestPhase1.test_p1_t19_duplicate_shade, TestPhase1.test_p1_t20_calibre_leading_zeros, TestPhase1.test_p1_t21_duplicate_calibre, TestPhase1.test_p1_t22_codes_other_company, TestPhase1.test_p1_t23_lot_metadata, TestPhase1.test_p1_t24_invalid_lot_product, TestPhase1.test_p1_t25_duplicate_lot_profile, TestPhase1.test_p1_t26_cross_company_relations, TestPhase1.test_p1_t27_unauthorized_create, TestPhase1.test_p1_t28_unauthorized_write_archive_delete, TestPhase1.test_p1_t29_auditor_read_only, TestPhase1.test_p1_t30_company_boundaries, TestPhase1.test_p1_t31_packaging_history, TestPhase1.test_p1_t32_lot_history, TestPhase1.test_p1_t33_master_references, TestPhase1.test_p1_t34_snapshot, TestPhase1.test_p1_t35_ordinary_stock_regression, TestPhase1.test_pending_and_completed_history
+
+Exact results and per-criterion limitations: .test/phase5-acceptance-results.json.
+
+AC-06: Printed and nominal area
+-------------------------------
+
+IMPLEMENTED; associated backend suite PASSED
+
+Source: models/profile.py, models/masters.py, models/lot_profile.py
+
+Tests: TestPhase1.test_archived_variants_keep_configuration_protection, TestPhase1.test_backend_ui_contract, TestPhase1.test_company_settings_and_role_privileges, TestPhase1.test_default_master_codes_are_normalized, TestPhase1.test_default_numeric_inputs_are_validated, TestPhase1.test_p1_t01_install, TestPhase1.test_p1_t02_valid_profile, TestPhase1.test_p1_t03_duplicate_profile, TestPhase1.test_p1_t04_shared_product, TestPhase1.test_p1_t05_dimensions, TestPhase1.test_p1_t06_pieces, TestPhase1.test_p1_t07_pallet_boxes, TestPhase1.test_p1_t08_nominal_area, TestPhase1.test_p1_t09_printed_coverage, TestPhase1.test_p1_t10_square_feet, TestPhase1.test_p1_t11_piece_box_conversion, TestPhase1.test_p1_t12_normalization, TestPhase1.test_p1_t13_prohibit_loose, TestPhase1.test_p1_t14_fractional_pieces, TestPhase1.test_p1_t15_pallet_remainders, TestPhase1.test_p1_t16_pallet_estimates, TestPhase1.test_p1_t17_invalid_numbers, TestPhase1.test_p1_t18_shade_normalization, TestPhase1.test_p1_t19_duplicate_shade, TestPhase1.test_p1_t20_calibre_leading_zeros, TestPhase1.test_p1_t21_duplicate_calibre, TestPhase1.test_p1_t22_codes_other_company, TestPhase1.test_p1_t23_lot_metadata, TestPhase1.test_p1_t24_invalid_lot_product, TestPhase1.test_p1_t25_duplicate_lot_profile, TestPhase1.test_p1_t26_cross_company_relations, TestPhase1.test_p1_t27_unauthorized_create, TestPhase1.test_p1_t28_unauthorized_write_archive_delete, TestPhase1.test_p1_t29_auditor_read_only, TestPhase1.test_p1_t30_company_boundaries, TestPhase1.test_p1_t31_packaging_history, TestPhase1.test_p1_t32_lot_history, TestPhase1.test_p1_t33_master_references, TestPhase1.test_p1_t34_snapshot, TestPhase1.test_p1_t35_ordinary_stock_regression, TestPhase1.test_pending_and_completed_history
+
+Exact results and per-criterion limitations: .test/phase5-acceptance-results.json.
+
+AC-07: Full and partial pallets
+-------------------------------
+
+IMPLEMENTED; associated backend suite PASSED
+
+Source: models/profile.py, models/masters.py, models/lot_profile.py
+
+Tests: TestPhase1.test_archived_variants_keep_configuration_protection, TestPhase1.test_backend_ui_contract, TestPhase1.test_company_settings_and_role_privileges, TestPhase1.test_default_master_codes_are_normalized, TestPhase1.test_default_numeric_inputs_are_validated, TestPhase1.test_p1_t01_install, TestPhase1.test_p1_t02_valid_profile, TestPhase1.test_p1_t03_duplicate_profile, TestPhase1.test_p1_t04_shared_product, TestPhase1.test_p1_t05_dimensions, TestPhase1.test_p1_t06_pieces, TestPhase1.test_p1_t07_pallet_boxes, TestPhase1.test_p1_t08_nominal_area, TestPhase1.test_p1_t09_printed_coverage, TestPhase1.test_p1_t10_square_feet, TestPhase1.test_p1_t11_piece_box_conversion, TestPhase1.test_p1_t12_normalization, TestPhase1.test_p1_t13_prohibit_loose, TestPhase1.test_p1_t14_fractional_pieces, TestPhase1.test_p1_t15_pallet_remainders, TestPhase1.test_p1_t16_pallet_estimates, TestPhase1.test_p1_t17_invalid_numbers, TestPhase1.test_p1_t18_shade_normalization, TestPhase1.test_p1_t19_duplicate_shade, TestPhase1.test_p1_t20_calibre_leading_zeros, TestPhase1.test_p1_t21_duplicate_calibre, TestPhase1.test_p1_t22_codes_other_company, TestPhase1.test_p1_t23_lot_metadata, TestPhase1.test_p1_t24_invalid_lot_product, TestPhase1.test_p1_t25_duplicate_lot_profile, TestPhase1.test_p1_t26_cross_company_relations, TestPhase1.test_p1_t27_unauthorized_create, TestPhase1.test_p1_t28_unauthorized_write_archive_delete, TestPhase1.test_p1_t29_auditor_read_only, TestPhase1.test_p1_t30_company_boundaries, TestPhase1.test_p1_t31_packaging_history, TestPhase1.test_p1_t32_lot_history, TestPhase1.test_p1_t33_master_references, TestPhase1.test_p1_t34_snapshot, TestPhase1.test_p1_t35_ordinary_stock_regression, TestPhase1.test_pending_and_completed_history
+
+Exact results and per-criterion limitations: .test/phase5-acceptance-results.json.
+
+AC-08: Packaging history protection
+-----------------------------------
+
+IMPLEMENTED; associated backend suite PASSED
+
+Source: models/profile.py, models/masters.py, models/lot_profile.py
+
+Tests: TestPhase1.test_archived_variants_keep_configuration_protection, TestPhase1.test_backend_ui_contract, TestPhase1.test_company_settings_and_role_privileges, TestPhase1.test_default_master_codes_are_normalized, TestPhase1.test_default_numeric_inputs_are_validated, TestPhase1.test_p1_t01_install, TestPhase1.test_p1_t02_valid_profile, TestPhase1.test_p1_t03_duplicate_profile, TestPhase1.test_p1_t04_shared_product, TestPhase1.test_p1_t05_dimensions, TestPhase1.test_p1_t06_pieces, TestPhase1.test_p1_t07_pallet_boxes, TestPhase1.test_p1_t08_nominal_area, TestPhase1.test_p1_t09_printed_coverage, TestPhase1.test_p1_t10_square_feet, TestPhase1.test_p1_t11_piece_box_conversion, TestPhase1.test_p1_t12_normalization, TestPhase1.test_p1_t13_prohibit_loose, TestPhase1.test_p1_t14_fractional_pieces, TestPhase1.test_p1_t15_pallet_remainders, TestPhase1.test_p1_t16_pallet_estimates, TestPhase1.test_p1_t17_invalid_numbers, TestPhase1.test_p1_t18_shade_normalization, TestPhase1.test_p1_t19_duplicate_shade, TestPhase1.test_p1_t20_calibre_leading_zeros, TestPhase1.test_p1_t21_duplicate_calibre, TestPhase1.test_p1_t22_codes_other_company, TestPhase1.test_p1_t23_lot_metadata, TestPhase1.test_p1_t24_invalid_lot_product, TestPhase1.test_p1_t25_duplicate_lot_profile, TestPhase1.test_p1_t26_cross_company_relations, TestPhase1.test_p1_t27_unauthorized_create, TestPhase1.test_p1_t28_unauthorized_write_archive_delete, TestPhase1.test_p1_t29_auditor_read_only, TestPhase1.test_p1_t30_company_boundaries, TestPhase1.test_p1_t31_packaging_history, TestPhase1.test_p1_t32_lot_history, TestPhase1.test_p1_t33_master_references, TestPhase1.test_p1_t34_snapshot, TestPhase1.test_p1_t35_ordinary_stock_regression, TestPhase1.test_pending_and_completed_history
+
+Exact results and per-criterion limitations: .test/phase5-acceptance-results.json.
+
+AC-09: Customer shade requirement
+---------------------------------
+
+IMPLEMENTED; associated backend suite PASSED
+
+Source: models/requirement.py, models/planning.py, models/sale_requirement.py
+
+Tests: TestPhase2.test_actual_sales_user_confirmation_and_revision, TestPhase2.test_archived_selection_and_historical_reference, TestPhase2.test_audit_note_revision_preserves_archived_codes, TestPhase2.test_audit_ordinary_line_conversion_requires_role, TestPhase2.test_audit_unrelated_move_requirement_fields, TestPhase2.test_backend_ui_contracts, TestPhase2.test_box_mode_and_raw_defaults, TestPhase2.test_company_and_move_reference_tampering, TestPhase2.test_nonceramic_without_ceramic_groups, TestPhase2.test_operator_and_auditor_views, TestPhase2.test_owned_and_external_stock_excluded, TestPhase2.test_p2_t01_company_profile, TestPhase2.test_p2_t02_nonceramic, TestPhase2.test_p2_t03_required_codes, TestPhase2.test_p2_t04_specific_requires_lot, TestPhase2.test_p2_t05_wrong_product, TestPhase2.test_p2_t06_cross_company_shade, TestPhase2.test_p2_t07_cross_company_calibre, TestPhase2.test_p2_t08_cross_company_lot, TestPhase2.test_p2_t09_lot_shade, TestPhase2.test_p2_t10_lot_calibre, TestPhase2.test_p2_t11_loose_and_fractional, TestPhase2.test_p2_t12_unsupported_uom, TestPhase2.test_p2_t13_confirmation, TestPhase2.test_p2_t14_snapshot, TestPhase2.test_p2_t15_idempotent, TestPhase2.test_p2_t16_failed_confirmation_rollback, TestPhase2.test_p2_t17_move_propagation, TestPhase2.test_p2_t18_distinct_merge, TestPhase2.test_p2_t19_revision_preserves, TestPhase2.test_p2_t20_immutable, TestPhase2.test_p2_t21_completed_change, TestPhase2.test_p2_t22_eligible, TestPhase2.test_p2_t23_wrong_shade, TestPhase2.test_p2_t24_wrong_calibre, TestPhase2.test_p2_t25_missing_metadata, TestPhase2.test_p2_t26_specific_excludes, TestPhase2.test_p2_t27_mixed_constraints, TestPhase2.test_p2_t28_source_scope, TestPhase2.test_p2_t29_other_warehouse, TestPhase2.test_p2_t30_company_stock, TestPhase2.test_p2_t31_other_reservations, TestPhase2.test_p2_t32_own_reservations, TestPhase2.test_p2_t33_shortage, TestPhase2.test_p2_t34_readonly_planner, TestPhase2.test_p2_t35_completed_history, TestPhase2.test_p2_t36_uncompleted_excluded, TestPhase2.test_p2_t37_other_customer, TestPhase2.test_p2_t38_copy_codes, TestPhase2.test_p2_t39_copy_lot, TestPhase2.test_p2_t40_missing_history_metadata, TestPhase2.test_p2_t41_legacy_reliability, TestPhase2.test_p2_t42_explicit_selection, TestPhase2.test_p2_t43_partial_reference, TestPhase2.test_p2_t44_backorder, TestPhase2.test_p2_t45_shade_baseline, TestPhase2.test_p2_t46_single_baseline, TestPhase2.test_p2_t47_provisional, TestPhase2.test_p2_t48_history_conflict, TestPhase2.test_p2_t49_return_traceability, TestPhase2.test_p2_t50_return_quantities, TestPhase2.test_p2_t51_full_return_baseline, TestPhase2.test_p2_t52_restricted_revision, TestPhase2.test_p2_t53_manipulated_wizard, TestPhase2.test_p2_t54_auditor, TestPhase2.test_p2_t55_company_history, TestPhase2.test_p2_t56_revision_rollback, TestPhase2.test_p2_t57_stale_revision_and_sequence, TestPhase2.test_p2_t58_standard_quantity_update, TestPhase2.test_p2_t59_standard_nonceramic_delivery, TestPhase2.test_p2_t60_packaging_regression, TestPhase2.test_real_other_company_configuration, TestPhase2.test_revision_keeps_reservations_and_reports_mismatch, TestPhase2.test_snapshot_survives_product_name_change, TestPhase2.test_summary_quantities_and_packaging, TestPhase2.test_two_step_route_propagation
+
+Exact results and per-criterion limitations: .test/phase5-acceptance-results.json.
+
+AC-10: Customer calibre requirement
+-----------------------------------
+
+IMPLEMENTED; associated backend suite PASSED
+
+Source: models/requirement.py, models/planning.py, models/sale_requirement.py
+
+Tests: TestPhase2.test_actual_sales_user_confirmation_and_revision, TestPhase2.test_archived_selection_and_historical_reference, TestPhase2.test_audit_note_revision_preserves_archived_codes, TestPhase2.test_audit_ordinary_line_conversion_requires_role, TestPhase2.test_audit_unrelated_move_requirement_fields, TestPhase2.test_backend_ui_contracts, TestPhase2.test_box_mode_and_raw_defaults, TestPhase2.test_company_and_move_reference_tampering, TestPhase2.test_nonceramic_without_ceramic_groups, TestPhase2.test_operator_and_auditor_views, TestPhase2.test_owned_and_external_stock_excluded, TestPhase2.test_p2_t01_company_profile, TestPhase2.test_p2_t02_nonceramic, TestPhase2.test_p2_t03_required_codes, TestPhase2.test_p2_t04_specific_requires_lot, TestPhase2.test_p2_t05_wrong_product, TestPhase2.test_p2_t06_cross_company_shade, TestPhase2.test_p2_t07_cross_company_calibre, TestPhase2.test_p2_t08_cross_company_lot, TestPhase2.test_p2_t09_lot_shade, TestPhase2.test_p2_t10_lot_calibre, TestPhase2.test_p2_t11_loose_and_fractional, TestPhase2.test_p2_t12_unsupported_uom, TestPhase2.test_p2_t13_confirmation, TestPhase2.test_p2_t14_snapshot, TestPhase2.test_p2_t15_idempotent, TestPhase2.test_p2_t16_failed_confirmation_rollback, TestPhase2.test_p2_t17_move_propagation, TestPhase2.test_p2_t18_distinct_merge, TestPhase2.test_p2_t19_revision_preserves, TestPhase2.test_p2_t20_immutable, TestPhase2.test_p2_t21_completed_change, TestPhase2.test_p2_t22_eligible, TestPhase2.test_p2_t23_wrong_shade, TestPhase2.test_p2_t24_wrong_calibre, TestPhase2.test_p2_t25_missing_metadata, TestPhase2.test_p2_t26_specific_excludes, TestPhase2.test_p2_t27_mixed_constraints, TestPhase2.test_p2_t28_source_scope, TestPhase2.test_p2_t29_other_warehouse, TestPhase2.test_p2_t30_company_stock, TestPhase2.test_p2_t31_other_reservations, TestPhase2.test_p2_t32_own_reservations, TestPhase2.test_p2_t33_shortage, TestPhase2.test_p2_t34_readonly_planner, TestPhase2.test_p2_t35_completed_history, TestPhase2.test_p2_t36_uncompleted_excluded, TestPhase2.test_p2_t37_other_customer, TestPhase2.test_p2_t38_copy_codes, TestPhase2.test_p2_t39_copy_lot, TestPhase2.test_p2_t40_missing_history_metadata, TestPhase2.test_p2_t41_legacy_reliability, TestPhase2.test_p2_t42_explicit_selection, TestPhase2.test_p2_t43_partial_reference, TestPhase2.test_p2_t44_backorder, TestPhase2.test_p2_t45_shade_baseline, TestPhase2.test_p2_t46_single_baseline, TestPhase2.test_p2_t47_provisional, TestPhase2.test_p2_t48_history_conflict, TestPhase2.test_p2_t49_return_traceability, TestPhase2.test_p2_t50_return_quantities, TestPhase2.test_p2_t51_full_return_baseline, TestPhase2.test_p2_t52_restricted_revision, TestPhase2.test_p2_t53_manipulated_wizard, TestPhase2.test_p2_t54_auditor, TestPhase2.test_p2_t55_company_history, TestPhase2.test_p2_t56_revision_rollback, TestPhase2.test_p2_t57_stale_revision_and_sequence, TestPhase2.test_p2_t58_standard_quantity_update, TestPhase2.test_p2_t59_standard_nonceramic_delivery, TestPhase2.test_p2_t60_packaging_regression, TestPhase2.test_real_other_company_configuration, TestPhase2.test_revision_keeps_reservations_and_reports_mismatch, TestPhase2.test_snapshot_survives_product_name_change, TestPhase2.test_summary_quantities_and_packaging, TestPhase2.test_two_step_route_propagation
+
+Exact results and per-criterion limitations: .test/phase5-acceptance-results.json.
+
+AC-11: Single-lot requirement
+-----------------------------
+
+IMPLEMENTED; associated backend suite PASSED
+
+Source: models/requirement.py, models/planning.py, models/sale_requirement.py
+
+Tests: TestPhase2.test_actual_sales_user_confirmation_and_revision, TestPhase2.test_archived_selection_and_historical_reference, TestPhase2.test_audit_note_revision_preserves_archived_codes, TestPhase2.test_audit_ordinary_line_conversion_requires_role, TestPhase2.test_audit_unrelated_move_requirement_fields, TestPhase2.test_backend_ui_contracts, TestPhase2.test_box_mode_and_raw_defaults, TestPhase2.test_company_and_move_reference_tampering, TestPhase2.test_nonceramic_without_ceramic_groups, TestPhase2.test_operator_and_auditor_views, TestPhase2.test_owned_and_external_stock_excluded, TestPhase2.test_p2_t01_company_profile, TestPhase2.test_p2_t02_nonceramic, TestPhase2.test_p2_t03_required_codes, TestPhase2.test_p2_t04_specific_requires_lot, TestPhase2.test_p2_t05_wrong_product, TestPhase2.test_p2_t06_cross_company_shade, TestPhase2.test_p2_t07_cross_company_calibre, TestPhase2.test_p2_t08_cross_company_lot, TestPhase2.test_p2_t09_lot_shade, TestPhase2.test_p2_t10_lot_calibre, TestPhase2.test_p2_t11_loose_and_fractional, TestPhase2.test_p2_t12_unsupported_uom, TestPhase2.test_p2_t13_confirmation, TestPhase2.test_p2_t14_snapshot, TestPhase2.test_p2_t15_idempotent, TestPhase2.test_p2_t16_failed_confirmation_rollback, TestPhase2.test_p2_t17_move_propagation, TestPhase2.test_p2_t18_distinct_merge, TestPhase2.test_p2_t19_revision_preserves, TestPhase2.test_p2_t20_immutable, TestPhase2.test_p2_t21_completed_change, TestPhase2.test_p2_t22_eligible, TestPhase2.test_p2_t23_wrong_shade, TestPhase2.test_p2_t24_wrong_calibre, TestPhase2.test_p2_t25_missing_metadata, TestPhase2.test_p2_t26_specific_excludes, TestPhase2.test_p2_t27_mixed_constraints, TestPhase2.test_p2_t28_source_scope, TestPhase2.test_p2_t29_other_warehouse, TestPhase2.test_p2_t30_company_stock, TestPhase2.test_p2_t31_other_reservations, TestPhase2.test_p2_t32_own_reservations, TestPhase2.test_p2_t33_shortage, TestPhase2.test_p2_t34_readonly_planner, TestPhase2.test_p2_t35_completed_history, TestPhase2.test_p2_t36_uncompleted_excluded, TestPhase2.test_p2_t37_other_customer, TestPhase2.test_p2_t38_copy_codes, TestPhase2.test_p2_t39_copy_lot, TestPhase2.test_p2_t40_missing_history_metadata, TestPhase2.test_p2_t41_legacy_reliability, TestPhase2.test_p2_t42_explicit_selection, TestPhase2.test_p2_t43_partial_reference, TestPhase2.test_p2_t44_backorder, TestPhase2.test_p2_t45_shade_baseline, TestPhase2.test_p2_t46_single_baseline, TestPhase2.test_p2_t47_provisional, TestPhase2.test_p2_t48_history_conflict, TestPhase2.test_p2_t49_return_traceability, TestPhase2.test_p2_t50_return_quantities, TestPhase2.test_p2_t51_full_return_baseline, TestPhase2.test_p2_t52_restricted_revision, TestPhase2.test_p2_t53_manipulated_wizard, TestPhase2.test_p2_t54_auditor, TestPhase2.test_p2_t55_company_history, TestPhase2.test_p2_t56_revision_rollback, TestPhase2.test_p2_t57_stale_revision_and_sequence, TestPhase2.test_p2_t58_standard_quantity_update, TestPhase2.test_p2_t59_standard_nonceramic_delivery, TestPhase2.test_p2_t60_packaging_regression, TestPhase2.test_real_other_company_configuration, TestPhase2.test_revision_keeps_reservations_and_reports_mismatch, TestPhase2.test_snapshot_survives_product_name_change, TestPhase2.test_summary_quantities_and_packaging, TestPhase2.test_two_step_route_propagation
+
+Exact results and per-criterion limitations: .test/phase5-acceptance-results.json.
+
+AC-12: Specific-lot requirement
+-------------------------------
+
+IMPLEMENTED; associated backend suite PASSED
+
+Source: models/requirement.py, models/planning.py, models/sale_requirement.py
+
+Tests: TestPhase2.test_actual_sales_user_confirmation_and_revision, TestPhase2.test_archived_selection_and_historical_reference, TestPhase2.test_audit_note_revision_preserves_archived_codes, TestPhase2.test_audit_ordinary_line_conversion_requires_role, TestPhase2.test_audit_unrelated_move_requirement_fields, TestPhase2.test_backend_ui_contracts, TestPhase2.test_box_mode_and_raw_defaults, TestPhase2.test_company_and_move_reference_tampering, TestPhase2.test_nonceramic_without_ceramic_groups, TestPhase2.test_operator_and_auditor_views, TestPhase2.test_owned_and_external_stock_excluded, TestPhase2.test_p2_t01_company_profile, TestPhase2.test_p2_t02_nonceramic, TestPhase2.test_p2_t03_required_codes, TestPhase2.test_p2_t04_specific_requires_lot, TestPhase2.test_p2_t05_wrong_product, TestPhase2.test_p2_t06_cross_company_shade, TestPhase2.test_p2_t07_cross_company_calibre, TestPhase2.test_p2_t08_cross_company_lot, TestPhase2.test_p2_t09_lot_shade, TestPhase2.test_p2_t10_lot_calibre, TestPhase2.test_p2_t11_loose_and_fractional, TestPhase2.test_p2_t12_unsupported_uom, TestPhase2.test_p2_t13_confirmation, TestPhase2.test_p2_t14_snapshot, TestPhase2.test_p2_t15_idempotent, TestPhase2.test_p2_t16_failed_confirmation_rollback, TestPhase2.test_p2_t17_move_propagation, TestPhase2.test_p2_t18_distinct_merge, TestPhase2.test_p2_t19_revision_preserves, TestPhase2.test_p2_t20_immutable, TestPhase2.test_p2_t21_completed_change, TestPhase2.test_p2_t22_eligible, TestPhase2.test_p2_t23_wrong_shade, TestPhase2.test_p2_t24_wrong_calibre, TestPhase2.test_p2_t25_missing_metadata, TestPhase2.test_p2_t26_specific_excludes, TestPhase2.test_p2_t27_mixed_constraints, TestPhase2.test_p2_t28_source_scope, TestPhase2.test_p2_t29_other_warehouse, TestPhase2.test_p2_t30_company_stock, TestPhase2.test_p2_t31_other_reservations, TestPhase2.test_p2_t32_own_reservations, TestPhase2.test_p2_t33_shortage, TestPhase2.test_p2_t34_readonly_planner, TestPhase2.test_p2_t35_completed_history, TestPhase2.test_p2_t36_uncompleted_excluded, TestPhase2.test_p2_t37_other_customer, TestPhase2.test_p2_t38_copy_codes, TestPhase2.test_p2_t39_copy_lot, TestPhase2.test_p2_t40_missing_history_metadata, TestPhase2.test_p2_t41_legacy_reliability, TestPhase2.test_p2_t42_explicit_selection, TestPhase2.test_p2_t43_partial_reference, TestPhase2.test_p2_t44_backorder, TestPhase2.test_p2_t45_shade_baseline, TestPhase2.test_p2_t46_single_baseline, TestPhase2.test_p2_t47_provisional, TestPhase2.test_p2_t48_history_conflict, TestPhase2.test_p2_t49_return_traceability, TestPhase2.test_p2_t50_return_quantities, TestPhase2.test_p2_t51_full_return_baseline, TestPhase2.test_p2_t52_restricted_revision, TestPhase2.test_p2_t53_manipulated_wizard, TestPhase2.test_p2_t54_auditor, TestPhase2.test_p2_t55_company_history, TestPhase2.test_p2_t56_revision_rollback, TestPhase2.test_p2_t57_stale_revision_and_sequence, TestPhase2.test_p2_t58_standard_quantity_update, TestPhase2.test_p2_t59_standard_nonceramic_delivery, TestPhase2.test_p2_t60_packaging_regression, TestPhase2.test_real_other_company_configuration, TestPhase2.test_revision_keeps_reservations_and_reports_mismatch, TestPhase2.test_snapshot_survives_product_name_change, TestPhase2.test_summary_quantities_and_packaging, TestPhase2.test_two_step_route_propagation
+
+Exact results and per-criterion limitations: .test/phase5-acceptance-results.json.
+
+AC-13: Matching availability
+----------------------------
+
+IMPLEMENTED; associated backend suite PASSED
+
+Source: models/requirement.py, models/planning.py, models/sale_requirement.py
+
+Tests: TestPhase2.test_actual_sales_user_confirmation_and_revision, TestPhase2.test_archived_selection_and_historical_reference, TestPhase2.test_audit_note_revision_preserves_archived_codes, TestPhase2.test_audit_ordinary_line_conversion_requires_role, TestPhase2.test_audit_unrelated_move_requirement_fields, TestPhase2.test_backend_ui_contracts, TestPhase2.test_box_mode_and_raw_defaults, TestPhase2.test_company_and_move_reference_tampering, TestPhase2.test_nonceramic_without_ceramic_groups, TestPhase2.test_operator_and_auditor_views, TestPhase2.test_owned_and_external_stock_excluded, TestPhase2.test_p2_t01_company_profile, TestPhase2.test_p2_t02_nonceramic, TestPhase2.test_p2_t03_required_codes, TestPhase2.test_p2_t04_specific_requires_lot, TestPhase2.test_p2_t05_wrong_product, TestPhase2.test_p2_t06_cross_company_shade, TestPhase2.test_p2_t07_cross_company_calibre, TestPhase2.test_p2_t08_cross_company_lot, TestPhase2.test_p2_t09_lot_shade, TestPhase2.test_p2_t10_lot_calibre, TestPhase2.test_p2_t11_loose_and_fractional, TestPhase2.test_p2_t12_unsupported_uom, TestPhase2.test_p2_t13_confirmation, TestPhase2.test_p2_t14_snapshot, TestPhase2.test_p2_t15_idempotent, TestPhase2.test_p2_t16_failed_confirmation_rollback, TestPhase2.test_p2_t17_move_propagation, TestPhase2.test_p2_t18_distinct_merge, TestPhase2.test_p2_t19_revision_preserves, TestPhase2.test_p2_t20_immutable, TestPhase2.test_p2_t21_completed_change, TestPhase2.test_p2_t22_eligible, TestPhase2.test_p2_t23_wrong_shade, TestPhase2.test_p2_t24_wrong_calibre, TestPhase2.test_p2_t25_missing_metadata, TestPhase2.test_p2_t26_specific_excludes, TestPhase2.test_p2_t27_mixed_constraints, TestPhase2.test_p2_t28_source_scope, TestPhase2.test_p2_t29_other_warehouse, TestPhase2.test_p2_t30_company_stock, TestPhase2.test_p2_t31_other_reservations, TestPhase2.test_p2_t32_own_reservations, TestPhase2.test_p2_t33_shortage, TestPhase2.test_p2_t34_readonly_planner, TestPhase2.test_p2_t35_completed_history, TestPhase2.test_p2_t36_uncompleted_excluded, TestPhase2.test_p2_t37_other_customer, TestPhase2.test_p2_t38_copy_codes, TestPhase2.test_p2_t39_copy_lot, TestPhase2.test_p2_t40_missing_history_metadata, TestPhase2.test_p2_t41_legacy_reliability, TestPhase2.test_p2_t42_explicit_selection, TestPhase2.test_p2_t43_partial_reference, TestPhase2.test_p2_t44_backorder, TestPhase2.test_p2_t45_shade_baseline, TestPhase2.test_p2_t46_single_baseline, TestPhase2.test_p2_t47_provisional, TestPhase2.test_p2_t48_history_conflict, TestPhase2.test_p2_t49_return_traceability, TestPhase2.test_p2_t50_return_quantities, TestPhase2.test_p2_t51_full_return_baseline, TestPhase2.test_p2_t52_restricted_revision, TestPhase2.test_p2_t53_manipulated_wizard, TestPhase2.test_p2_t54_auditor, TestPhase2.test_p2_t55_company_history, TestPhase2.test_p2_t56_revision_rollback, TestPhase2.test_p2_t57_stale_revision_and_sequence, TestPhase2.test_p2_t58_standard_quantity_update, TestPhase2.test_p2_t59_standard_nonceramic_delivery, TestPhase2.test_p2_t60_packaging_regression, TestPhase2.test_real_other_company_configuration, TestPhase2.test_revision_keeps_reservations_and_reports_mismatch, TestPhase2.test_snapshot_survives_product_name_change, TestPhase2.test_summary_quantities_and_packaging, TestPhase2.test_two_step_route_propagation
+
+Exact results and per-criterion limitations: .test/phase5-acceptance-results.json.
+
+AC-14: Previous delivery matching
+---------------------------------
+
+IMPLEMENTED; associated backend suite PASSED
+
+Source: models/requirement.py, models/planning.py, models/sale_requirement.py
+
+Tests: TestPhase2.test_actual_sales_user_confirmation_and_revision, TestPhase2.test_archived_selection_and_historical_reference, TestPhase2.test_audit_note_revision_preserves_archived_codes, TestPhase2.test_audit_ordinary_line_conversion_requires_role, TestPhase2.test_audit_unrelated_move_requirement_fields, TestPhase2.test_backend_ui_contracts, TestPhase2.test_box_mode_and_raw_defaults, TestPhase2.test_company_and_move_reference_tampering, TestPhase2.test_nonceramic_without_ceramic_groups, TestPhase2.test_operator_and_auditor_views, TestPhase2.test_owned_and_external_stock_excluded, TestPhase2.test_p2_t01_company_profile, TestPhase2.test_p2_t02_nonceramic, TestPhase2.test_p2_t03_required_codes, TestPhase2.test_p2_t04_specific_requires_lot, TestPhase2.test_p2_t05_wrong_product, TestPhase2.test_p2_t06_cross_company_shade, TestPhase2.test_p2_t07_cross_company_calibre, TestPhase2.test_p2_t08_cross_company_lot, TestPhase2.test_p2_t09_lot_shade, TestPhase2.test_p2_t10_lot_calibre, TestPhase2.test_p2_t11_loose_and_fractional, TestPhase2.test_p2_t12_unsupported_uom, TestPhase2.test_p2_t13_confirmation, TestPhase2.test_p2_t14_snapshot, TestPhase2.test_p2_t15_idempotent, TestPhase2.test_p2_t16_failed_confirmation_rollback, TestPhase2.test_p2_t17_move_propagation, TestPhase2.test_p2_t18_distinct_merge, TestPhase2.test_p2_t19_revision_preserves, TestPhase2.test_p2_t20_immutable, TestPhase2.test_p2_t21_completed_change, TestPhase2.test_p2_t22_eligible, TestPhase2.test_p2_t23_wrong_shade, TestPhase2.test_p2_t24_wrong_calibre, TestPhase2.test_p2_t25_missing_metadata, TestPhase2.test_p2_t26_specific_excludes, TestPhase2.test_p2_t27_mixed_constraints, TestPhase2.test_p2_t28_source_scope, TestPhase2.test_p2_t29_other_warehouse, TestPhase2.test_p2_t30_company_stock, TestPhase2.test_p2_t31_other_reservations, TestPhase2.test_p2_t32_own_reservations, TestPhase2.test_p2_t33_shortage, TestPhase2.test_p2_t34_readonly_planner, TestPhase2.test_p2_t35_completed_history, TestPhase2.test_p2_t36_uncompleted_excluded, TestPhase2.test_p2_t37_other_customer, TestPhase2.test_p2_t38_copy_codes, TestPhase2.test_p2_t39_copy_lot, TestPhase2.test_p2_t40_missing_history_metadata, TestPhase2.test_p2_t41_legacy_reliability, TestPhase2.test_p2_t42_explicit_selection, TestPhase2.test_p2_t43_partial_reference, TestPhase2.test_p2_t44_backorder, TestPhase2.test_p2_t45_shade_baseline, TestPhase2.test_p2_t46_single_baseline, TestPhase2.test_p2_t47_provisional, TestPhase2.test_p2_t48_history_conflict, TestPhase2.test_p2_t49_return_traceability, TestPhase2.test_p2_t50_return_quantities, TestPhase2.test_p2_t51_full_return_baseline, TestPhase2.test_p2_t52_restricted_revision, TestPhase2.test_p2_t53_manipulated_wizard, TestPhase2.test_p2_t54_auditor, TestPhase2.test_p2_t55_company_history, TestPhase2.test_p2_t56_revision_rollback, TestPhase2.test_p2_t57_stale_revision_and_sequence, TestPhase2.test_p2_t58_standard_quantity_update, TestPhase2.test_p2_t59_standard_nonceramic_delivery, TestPhase2.test_p2_t60_packaging_regression, TestPhase2.test_real_other_company_configuration, TestPhase2.test_revision_keeps_reservations_and_reports_mismatch, TestPhase2.test_snapshot_survives_product_name_change, TestPhase2.test_summary_quantities_and_packaging, TestPhase2.test_two_step_route_propagation
+
+Exact results and per-criterion limitations: .test/phase5-acceptance-results.json.
+
+AC-15: Requirement revisions
+----------------------------
+
+IMPLEMENTED; associated backend suite PASSED
+
+Source: models/requirement.py, models/planning.py, models/sale_requirement.py
+
+Tests: TestPhase2.test_actual_sales_user_confirmation_and_revision, TestPhase2.test_archived_selection_and_historical_reference, TestPhase2.test_audit_note_revision_preserves_archived_codes, TestPhase2.test_audit_ordinary_line_conversion_requires_role, TestPhase2.test_audit_unrelated_move_requirement_fields, TestPhase2.test_backend_ui_contracts, TestPhase2.test_box_mode_and_raw_defaults, TestPhase2.test_company_and_move_reference_tampering, TestPhase2.test_nonceramic_without_ceramic_groups, TestPhase2.test_operator_and_auditor_views, TestPhase2.test_owned_and_external_stock_excluded, TestPhase2.test_p2_t01_company_profile, TestPhase2.test_p2_t02_nonceramic, TestPhase2.test_p2_t03_required_codes, TestPhase2.test_p2_t04_specific_requires_lot, TestPhase2.test_p2_t05_wrong_product, TestPhase2.test_p2_t06_cross_company_shade, TestPhase2.test_p2_t07_cross_company_calibre, TestPhase2.test_p2_t08_cross_company_lot, TestPhase2.test_p2_t09_lot_shade, TestPhase2.test_p2_t10_lot_calibre, TestPhase2.test_p2_t11_loose_and_fractional, TestPhase2.test_p2_t12_unsupported_uom, TestPhase2.test_p2_t13_confirmation, TestPhase2.test_p2_t14_snapshot, TestPhase2.test_p2_t15_idempotent, TestPhase2.test_p2_t16_failed_confirmation_rollback, TestPhase2.test_p2_t17_move_propagation, TestPhase2.test_p2_t18_distinct_merge, TestPhase2.test_p2_t19_revision_preserves, TestPhase2.test_p2_t20_immutable, TestPhase2.test_p2_t21_completed_change, TestPhase2.test_p2_t22_eligible, TestPhase2.test_p2_t23_wrong_shade, TestPhase2.test_p2_t24_wrong_calibre, TestPhase2.test_p2_t25_missing_metadata, TestPhase2.test_p2_t26_specific_excludes, TestPhase2.test_p2_t27_mixed_constraints, TestPhase2.test_p2_t28_source_scope, TestPhase2.test_p2_t29_other_warehouse, TestPhase2.test_p2_t30_company_stock, TestPhase2.test_p2_t31_other_reservations, TestPhase2.test_p2_t32_own_reservations, TestPhase2.test_p2_t33_shortage, TestPhase2.test_p2_t34_readonly_planner, TestPhase2.test_p2_t35_completed_history, TestPhase2.test_p2_t36_uncompleted_excluded, TestPhase2.test_p2_t37_other_customer, TestPhase2.test_p2_t38_copy_codes, TestPhase2.test_p2_t39_copy_lot, TestPhase2.test_p2_t40_missing_history_metadata, TestPhase2.test_p2_t41_legacy_reliability, TestPhase2.test_p2_t42_explicit_selection, TestPhase2.test_p2_t43_partial_reference, TestPhase2.test_p2_t44_backorder, TestPhase2.test_p2_t45_shade_baseline, TestPhase2.test_p2_t46_single_baseline, TestPhase2.test_p2_t47_provisional, TestPhase2.test_p2_t48_history_conflict, TestPhase2.test_p2_t49_return_traceability, TestPhase2.test_p2_t50_return_quantities, TestPhase2.test_p2_t51_full_return_baseline, TestPhase2.test_p2_t52_restricted_revision, TestPhase2.test_p2_t53_manipulated_wizard, TestPhase2.test_p2_t54_auditor, TestPhase2.test_p2_t55_company_history, TestPhase2.test_p2_t56_revision_rollback, TestPhase2.test_p2_t57_stale_revision_and_sequence, TestPhase2.test_p2_t58_standard_quantity_update, TestPhase2.test_p2_t59_standard_nonceramic_delivery, TestPhase2.test_p2_t60_packaging_regression, TestPhase2.test_real_other_company_configuration, TestPhase2.test_revision_keeps_reservations_and_reports_mismatch, TestPhase2.test_snapshot_survives_product_name_change, TestPhase2.test_summary_quantities_and_packaging, TestPhase2.test_two_step_route_propagation
+
+Exact results and per-criterion limitations: .test/phase5-acceptance-results.json.
+
+AC-16: Independent physical verification
+----------------------------------------
+
+IMPLEMENTED; associated backend suite PASSED
+
+Source: models/dispatch.py, models/dispatch_detail.py, models/dispatch_reconcile.py
+
+Tests: TestPhase3.test_backend_ui_contracts, TestPhase3.test_completed_lifecycle_allows_pallet_identifier_reuse, TestPhase3.test_context_attachment_cannot_bypass_finalization, TestPhase3.test_context_defaults_cannot_forge_evidence, TestPhase3.test_cross_phase_standard_receipt, TestPhase3.test_exact_pallet_reconciliation_example, TestPhase3.test_large_dispatch, TestPhase3.test_mixed_nonceramic_package_scope, TestPhase3.test_mixed_product_pallet_preserves_separate_reconciliation, TestPhase3.test_p3_t01_prepare, TestPhase3.test_p3_t02_idempotent, TestPhase3.test_p3_t03_ordinary, TestPhase3.test_p3_t04_receipt, TestPhase3.test_p3_t05_return, TestPhase3.test_p3_t06_cancelled, TestPhase3.test_p3_t07_missing_requirement, TestPhase3.test_p3_t08_execution_quantity, TestPhase3.test_p3_t09_reservations, TestPhase3.test_p3_t10_protected_expected, TestPhase3.test_p3_t11_observation, TestPhase3.test_p3_t12_unexpected_product, TestPhase3.test_p3_t13_unexpected_lot, TestPhase3.test_p3_t14_unknown_shade, TestPhase3.test_p3_t15_unknown_calibre, TestPhase3.test_p3_t16_full_boxes, TestPhase3.test_p3_t17_loose, TestPhase3.test_p3_t18_loose_prohibited, TestPhase3.test_p3_t19_fractional, TestPhase3.test_p3_t20_nonfinite, TestPhase3.test_p3_t21_confirmed_area, TestPhase3.test_p3_t22_manual_pallet, TestPhase3.test_p3_t23_standard_package, TestPhase3.test_p3_t24_duplicate_pallet, TestPhase3.test_p3_t25_duplicate_package, TestPhase3.test_p3_t26_active_claim, TestPhase3.test_p3_t27_package_company, TestPhase3.test_p3_t28_actual_count, TestPhase3.test_p3_t29_estimate_independent, TestPhase3.test_p3_t30_unpalletized, TestPhase3.test_p3_t31_partial_pallet, TestPhase3.test_p3_t32_capacity, TestPhase3.test_p3_t33_multi_lot_pallet, TestPhase3.test_p3_t34_wrong_product, TestPhase3.test_p3_t35_wrong_lot, TestPhase3.test_p3_t36_wrong_shade, TestPhase3.test_p3_t37_wrong_calibre, TestPhase3.test_p3_t38_wrong_batch, TestPhase3.test_p3_t39_shortage, TestPhase3.test_p3_t40_overage, TestPhase3.test_p3_t41_offsetting_lots, TestPhase3.test_p3_t42_inspector_difference, TestPhase3.test_p3_t43_incomplete_checklist, TestPhase3.test_p3_t44_failed_checklist, TestPhase3.test_p3_t45_invalid_na, TestPhase3.test_p3_t46_independent_success, TestPhase3.test_p3_t47_no_self_inspection, TestPhase3.test_p3_t48_unauthorized, TestPhase3.test_p3_t49_direct_state, TestPhase3.test_p3_t50_no_stock_validation, TestPhase3.test_p3_t51_snapshot, TestPhase3.test_p3_t52_snapshot_immutable, TestPhase3.test_p3_t53_quantity_stale, TestPhase3.test_p3_t54_lot_stale, TestPhase3.test_p3_t55_package_stale, TestPhase3.test_p3_t56_requirement_stale, TestPhase3.test_p3_t57_observation_protected, TestPhase3.test_p3_t58_chatter, TestPhase3.test_p3_t59_revisions, TestPhase3.test_p3_t60_new_inspection_required, TestPhase3.test_p3_t61_partial, TestPhase3.test_p3_t62_backorder_independent, TestPhase3.test_p3_t63_backorder_no_pallets, TestPhase3.test_p3_t64_cancellation, TestPhase3.test_p3_t65_company_access, TestPhase3.test_p3_t66_child_company, TestPhase3.test_p3_t67_evidence_access, TestPhase3.test_p3_t68_final_evidence, TestPhase3.test_p3_t69_identifier, TestPhase3.test_p3_t70_ambiguous, TestPhase3.test_p3_t71_unknown_identifier, TestPhase3.test_p3_t72_current_constraint, TestPhase3.test_p3_t73_active_claim_constraint, TestPhase3.test_p3_t74_snapshot_constraint, TestPhase3.test_p3_t75_transaction_rollback, TestPhase3.test_p3_t76_phase_foundation, TestPhase3.test_package_role_and_missing_contents, TestPhase3.test_partial_unpicked_move_is_not_shortage, TestPhase3.test_real_two_company_verification_isolation, TestPhase3.test_relevant_na_is_rejected, TestPhase3.test_source_package_scope, TestPhase3.test_submitted_operator_and_inspector_evidence_protected
+
+Exact results and per-criterion limitations: .test/phase5-acceptance-results.json.
+
+AC-17: Actual pallet reconciliation
+-----------------------------------
+
+IMPLEMENTED; associated backend suite PASSED
+
+Source: models/dispatch.py, models/dispatch_detail.py, models/dispatch_reconcile.py
+
+Tests: TestPhase3.test_backend_ui_contracts, TestPhase3.test_completed_lifecycle_allows_pallet_identifier_reuse, TestPhase3.test_context_attachment_cannot_bypass_finalization, TestPhase3.test_context_defaults_cannot_forge_evidence, TestPhase3.test_cross_phase_standard_receipt, TestPhase3.test_exact_pallet_reconciliation_example, TestPhase3.test_large_dispatch, TestPhase3.test_mixed_nonceramic_package_scope, TestPhase3.test_mixed_product_pallet_preserves_separate_reconciliation, TestPhase3.test_p3_t01_prepare, TestPhase3.test_p3_t02_idempotent, TestPhase3.test_p3_t03_ordinary, TestPhase3.test_p3_t04_receipt, TestPhase3.test_p3_t05_return, TestPhase3.test_p3_t06_cancelled, TestPhase3.test_p3_t07_missing_requirement, TestPhase3.test_p3_t08_execution_quantity, TestPhase3.test_p3_t09_reservations, TestPhase3.test_p3_t10_protected_expected, TestPhase3.test_p3_t11_observation, TestPhase3.test_p3_t12_unexpected_product, TestPhase3.test_p3_t13_unexpected_lot, TestPhase3.test_p3_t14_unknown_shade, TestPhase3.test_p3_t15_unknown_calibre, TestPhase3.test_p3_t16_full_boxes, TestPhase3.test_p3_t17_loose, TestPhase3.test_p3_t18_loose_prohibited, TestPhase3.test_p3_t19_fractional, TestPhase3.test_p3_t20_nonfinite, TestPhase3.test_p3_t21_confirmed_area, TestPhase3.test_p3_t22_manual_pallet, TestPhase3.test_p3_t23_standard_package, TestPhase3.test_p3_t24_duplicate_pallet, TestPhase3.test_p3_t25_duplicate_package, TestPhase3.test_p3_t26_active_claim, TestPhase3.test_p3_t27_package_company, TestPhase3.test_p3_t28_actual_count, TestPhase3.test_p3_t29_estimate_independent, TestPhase3.test_p3_t30_unpalletized, TestPhase3.test_p3_t31_partial_pallet, TestPhase3.test_p3_t32_capacity, TestPhase3.test_p3_t33_multi_lot_pallet, TestPhase3.test_p3_t34_wrong_product, TestPhase3.test_p3_t35_wrong_lot, TestPhase3.test_p3_t36_wrong_shade, TestPhase3.test_p3_t37_wrong_calibre, TestPhase3.test_p3_t38_wrong_batch, TestPhase3.test_p3_t39_shortage, TestPhase3.test_p3_t40_overage, TestPhase3.test_p3_t41_offsetting_lots, TestPhase3.test_p3_t42_inspector_difference, TestPhase3.test_p3_t43_incomplete_checklist, TestPhase3.test_p3_t44_failed_checklist, TestPhase3.test_p3_t45_invalid_na, TestPhase3.test_p3_t46_independent_success, TestPhase3.test_p3_t47_no_self_inspection, TestPhase3.test_p3_t48_unauthorized, TestPhase3.test_p3_t49_direct_state, TestPhase3.test_p3_t50_no_stock_validation, TestPhase3.test_p3_t51_snapshot, TestPhase3.test_p3_t52_snapshot_immutable, TestPhase3.test_p3_t53_quantity_stale, TestPhase3.test_p3_t54_lot_stale, TestPhase3.test_p3_t55_package_stale, TestPhase3.test_p3_t56_requirement_stale, TestPhase3.test_p3_t57_observation_protected, TestPhase3.test_p3_t58_chatter, TestPhase3.test_p3_t59_revisions, TestPhase3.test_p3_t60_new_inspection_required, TestPhase3.test_p3_t61_partial, TestPhase3.test_p3_t62_backorder_independent, TestPhase3.test_p3_t63_backorder_no_pallets, TestPhase3.test_p3_t64_cancellation, TestPhase3.test_p3_t65_company_access, TestPhase3.test_p3_t66_child_company, TestPhase3.test_p3_t67_evidence_access, TestPhase3.test_p3_t68_final_evidence, TestPhase3.test_p3_t69_identifier, TestPhase3.test_p3_t70_ambiguous, TestPhase3.test_p3_t71_unknown_identifier, TestPhase3.test_p3_t72_current_constraint, TestPhase3.test_p3_t73_active_claim_constraint, TestPhase3.test_p3_t74_snapshot_constraint, TestPhase3.test_p3_t75_transaction_rollback, TestPhase3.test_p3_t76_phase_foundation, TestPhase3.test_package_role_and_missing_contents, TestPhase3.test_partial_unpicked_move_is_not_shortage, TestPhase3.test_real_two_company_verification_isolation, TestPhase3.test_relevant_na_is_rejected, TestPhase3.test_source_package_scope, TestPhase3.test_submitted_operator_and_inspector_evidence_protected
+
+Exact results and per-criterion limitations: .test/phase5-acceptance-results.json.
+
+AC-18: Unexpected physical contents
+-----------------------------------
+
+IMPLEMENTED; associated backend suite PASSED
+
+Source: models/dispatch.py, models/dispatch_detail.py, models/dispatch_reconcile.py
+
+Tests: TestPhase3.test_backend_ui_contracts, TestPhase3.test_completed_lifecycle_allows_pallet_identifier_reuse, TestPhase3.test_context_attachment_cannot_bypass_finalization, TestPhase3.test_context_defaults_cannot_forge_evidence, TestPhase3.test_cross_phase_standard_receipt, TestPhase3.test_exact_pallet_reconciliation_example, TestPhase3.test_large_dispatch, TestPhase3.test_mixed_nonceramic_package_scope, TestPhase3.test_mixed_product_pallet_preserves_separate_reconciliation, TestPhase3.test_p3_t01_prepare, TestPhase3.test_p3_t02_idempotent, TestPhase3.test_p3_t03_ordinary, TestPhase3.test_p3_t04_receipt, TestPhase3.test_p3_t05_return, TestPhase3.test_p3_t06_cancelled, TestPhase3.test_p3_t07_missing_requirement, TestPhase3.test_p3_t08_execution_quantity, TestPhase3.test_p3_t09_reservations, TestPhase3.test_p3_t10_protected_expected, TestPhase3.test_p3_t11_observation, TestPhase3.test_p3_t12_unexpected_product, TestPhase3.test_p3_t13_unexpected_lot, TestPhase3.test_p3_t14_unknown_shade, TestPhase3.test_p3_t15_unknown_calibre, TestPhase3.test_p3_t16_full_boxes, TestPhase3.test_p3_t17_loose, TestPhase3.test_p3_t18_loose_prohibited, TestPhase3.test_p3_t19_fractional, TestPhase3.test_p3_t20_nonfinite, TestPhase3.test_p3_t21_confirmed_area, TestPhase3.test_p3_t22_manual_pallet, TestPhase3.test_p3_t23_standard_package, TestPhase3.test_p3_t24_duplicate_pallet, TestPhase3.test_p3_t25_duplicate_package, TestPhase3.test_p3_t26_active_claim, TestPhase3.test_p3_t27_package_company, TestPhase3.test_p3_t28_actual_count, TestPhase3.test_p3_t29_estimate_independent, TestPhase3.test_p3_t30_unpalletized, TestPhase3.test_p3_t31_partial_pallet, TestPhase3.test_p3_t32_capacity, TestPhase3.test_p3_t33_multi_lot_pallet, TestPhase3.test_p3_t34_wrong_product, TestPhase3.test_p3_t35_wrong_lot, TestPhase3.test_p3_t36_wrong_shade, TestPhase3.test_p3_t37_wrong_calibre, TestPhase3.test_p3_t38_wrong_batch, TestPhase3.test_p3_t39_shortage, TestPhase3.test_p3_t40_overage, TestPhase3.test_p3_t41_offsetting_lots, TestPhase3.test_p3_t42_inspector_difference, TestPhase3.test_p3_t43_incomplete_checklist, TestPhase3.test_p3_t44_failed_checklist, TestPhase3.test_p3_t45_invalid_na, TestPhase3.test_p3_t46_independent_success, TestPhase3.test_p3_t47_no_self_inspection, TestPhase3.test_p3_t48_unauthorized, TestPhase3.test_p3_t49_direct_state, TestPhase3.test_p3_t50_no_stock_validation, TestPhase3.test_p3_t51_snapshot, TestPhase3.test_p3_t52_snapshot_immutable, TestPhase3.test_p3_t53_quantity_stale, TestPhase3.test_p3_t54_lot_stale, TestPhase3.test_p3_t55_package_stale, TestPhase3.test_p3_t56_requirement_stale, TestPhase3.test_p3_t57_observation_protected, TestPhase3.test_p3_t58_chatter, TestPhase3.test_p3_t59_revisions, TestPhase3.test_p3_t60_new_inspection_required, TestPhase3.test_p3_t61_partial, TestPhase3.test_p3_t62_backorder_independent, TestPhase3.test_p3_t63_backorder_no_pallets, TestPhase3.test_p3_t64_cancellation, TestPhase3.test_p3_t65_company_access, TestPhase3.test_p3_t66_child_company, TestPhase3.test_p3_t67_evidence_access, TestPhase3.test_p3_t68_final_evidence, TestPhase3.test_p3_t69_identifier, TestPhase3.test_p3_t70_ambiguous, TestPhase3.test_p3_t71_unknown_identifier, TestPhase3.test_p3_t72_current_constraint, TestPhase3.test_p3_t73_active_claim_constraint, TestPhase3.test_p3_t74_snapshot_constraint, TestPhase3.test_p3_t75_transaction_rollback, TestPhase3.test_p3_t76_phase_foundation, TestPhase3.test_package_role_and_missing_contents, TestPhase3.test_partial_unpicked_move_is_not_shortage, TestPhase3.test_real_two_company_verification_isolation, TestPhase3.test_relevant_na_is_rejected, TestPhase3.test_source_package_scope, TestPhase3.test_submitted_operator_and_inspector_evidence_protected
+
+Exact results and per-criterion limitations: .test/phase5-acceptance-results.json.
+
+AC-19: Printed shade/calibre mismatch
+-------------------------------------
+
+IMPLEMENTED; associated backend suite PASSED
+
+Source: models/dispatch.py, models/dispatch_detail.py, models/dispatch_reconcile.py
+
+Tests: TestPhase3.test_backend_ui_contracts, TestPhase3.test_completed_lifecycle_allows_pallet_identifier_reuse, TestPhase3.test_context_attachment_cannot_bypass_finalization, TestPhase3.test_context_defaults_cannot_forge_evidence, TestPhase3.test_cross_phase_standard_receipt, TestPhase3.test_exact_pallet_reconciliation_example, TestPhase3.test_large_dispatch, TestPhase3.test_mixed_nonceramic_package_scope, TestPhase3.test_mixed_product_pallet_preserves_separate_reconciliation, TestPhase3.test_p3_t01_prepare, TestPhase3.test_p3_t02_idempotent, TestPhase3.test_p3_t03_ordinary, TestPhase3.test_p3_t04_receipt, TestPhase3.test_p3_t05_return, TestPhase3.test_p3_t06_cancelled, TestPhase3.test_p3_t07_missing_requirement, TestPhase3.test_p3_t08_execution_quantity, TestPhase3.test_p3_t09_reservations, TestPhase3.test_p3_t10_protected_expected, TestPhase3.test_p3_t11_observation, TestPhase3.test_p3_t12_unexpected_product, TestPhase3.test_p3_t13_unexpected_lot, TestPhase3.test_p3_t14_unknown_shade, TestPhase3.test_p3_t15_unknown_calibre, TestPhase3.test_p3_t16_full_boxes, TestPhase3.test_p3_t17_loose, TestPhase3.test_p3_t18_loose_prohibited, TestPhase3.test_p3_t19_fractional, TestPhase3.test_p3_t20_nonfinite, TestPhase3.test_p3_t21_confirmed_area, TestPhase3.test_p3_t22_manual_pallet, TestPhase3.test_p3_t23_standard_package, TestPhase3.test_p3_t24_duplicate_pallet, TestPhase3.test_p3_t25_duplicate_package, TestPhase3.test_p3_t26_active_claim, TestPhase3.test_p3_t27_package_company, TestPhase3.test_p3_t28_actual_count, TestPhase3.test_p3_t29_estimate_independent, TestPhase3.test_p3_t30_unpalletized, TestPhase3.test_p3_t31_partial_pallet, TestPhase3.test_p3_t32_capacity, TestPhase3.test_p3_t33_multi_lot_pallet, TestPhase3.test_p3_t34_wrong_product, TestPhase3.test_p3_t35_wrong_lot, TestPhase3.test_p3_t36_wrong_shade, TestPhase3.test_p3_t37_wrong_calibre, TestPhase3.test_p3_t38_wrong_batch, TestPhase3.test_p3_t39_shortage, TestPhase3.test_p3_t40_overage, TestPhase3.test_p3_t41_offsetting_lots, TestPhase3.test_p3_t42_inspector_difference, TestPhase3.test_p3_t43_incomplete_checklist, TestPhase3.test_p3_t44_failed_checklist, TestPhase3.test_p3_t45_invalid_na, TestPhase3.test_p3_t46_independent_success, TestPhase3.test_p3_t47_no_self_inspection, TestPhase3.test_p3_t48_unauthorized, TestPhase3.test_p3_t49_direct_state, TestPhase3.test_p3_t50_no_stock_validation, TestPhase3.test_p3_t51_snapshot, TestPhase3.test_p3_t52_snapshot_immutable, TestPhase3.test_p3_t53_quantity_stale, TestPhase3.test_p3_t54_lot_stale, TestPhase3.test_p3_t55_package_stale, TestPhase3.test_p3_t56_requirement_stale, TestPhase3.test_p3_t57_observation_protected, TestPhase3.test_p3_t58_chatter, TestPhase3.test_p3_t59_revisions, TestPhase3.test_p3_t60_new_inspection_required, TestPhase3.test_p3_t61_partial, TestPhase3.test_p3_t62_backorder_independent, TestPhase3.test_p3_t63_backorder_no_pallets, TestPhase3.test_p3_t64_cancellation, TestPhase3.test_p3_t65_company_access, TestPhase3.test_p3_t66_child_company, TestPhase3.test_p3_t67_evidence_access, TestPhase3.test_p3_t68_final_evidence, TestPhase3.test_p3_t69_identifier, TestPhase3.test_p3_t70_ambiguous, TestPhase3.test_p3_t71_unknown_identifier, TestPhase3.test_p3_t72_current_constraint, TestPhase3.test_p3_t73_active_claim_constraint, TestPhase3.test_p3_t74_snapshot_constraint, TestPhase3.test_p3_t75_transaction_rollback, TestPhase3.test_p3_t76_phase_foundation, TestPhase3.test_package_role_and_missing_contents, TestPhase3.test_partial_unpicked_move_is_not_shortage, TestPhase3.test_real_two_company_verification_isolation, TestPhase3.test_relevant_na_is_rejected, TestPhase3.test_source_package_scope, TestPhase3.test_submitted_operator_and_inspector_evidence_protected
+
+Exact results and per-criterion limitations: .test/phase5-acceptance-results.json.
+
+AC-20: Manufacturer batch verification
+--------------------------------------
+
+IMPLEMENTED; associated backend suite PASSED
+
+Source: models/dispatch.py, models/dispatch_detail.py, models/dispatch_reconcile.py
+
+Tests: TestPhase3.test_backend_ui_contracts, TestPhase3.test_completed_lifecycle_allows_pallet_identifier_reuse, TestPhase3.test_context_attachment_cannot_bypass_finalization, TestPhase3.test_context_defaults_cannot_forge_evidence, TestPhase3.test_cross_phase_standard_receipt, TestPhase3.test_exact_pallet_reconciliation_example, TestPhase3.test_large_dispatch, TestPhase3.test_mixed_nonceramic_package_scope, TestPhase3.test_mixed_product_pallet_preserves_separate_reconciliation, TestPhase3.test_p3_t01_prepare, TestPhase3.test_p3_t02_idempotent, TestPhase3.test_p3_t03_ordinary, TestPhase3.test_p3_t04_receipt, TestPhase3.test_p3_t05_return, TestPhase3.test_p3_t06_cancelled, TestPhase3.test_p3_t07_missing_requirement, TestPhase3.test_p3_t08_execution_quantity, TestPhase3.test_p3_t09_reservations, TestPhase3.test_p3_t10_protected_expected, TestPhase3.test_p3_t11_observation, TestPhase3.test_p3_t12_unexpected_product, TestPhase3.test_p3_t13_unexpected_lot, TestPhase3.test_p3_t14_unknown_shade, TestPhase3.test_p3_t15_unknown_calibre, TestPhase3.test_p3_t16_full_boxes, TestPhase3.test_p3_t17_loose, TestPhase3.test_p3_t18_loose_prohibited, TestPhase3.test_p3_t19_fractional, TestPhase3.test_p3_t20_nonfinite, TestPhase3.test_p3_t21_confirmed_area, TestPhase3.test_p3_t22_manual_pallet, TestPhase3.test_p3_t23_standard_package, TestPhase3.test_p3_t24_duplicate_pallet, TestPhase3.test_p3_t25_duplicate_package, TestPhase3.test_p3_t26_active_claim, TestPhase3.test_p3_t27_package_company, TestPhase3.test_p3_t28_actual_count, TestPhase3.test_p3_t29_estimate_independent, TestPhase3.test_p3_t30_unpalletized, TestPhase3.test_p3_t31_partial_pallet, TestPhase3.test_p3_t32_capacity, TestPhase3.test_p3_t33_multi_lot_pallet, TestPhase3.test_p3_t34_wrong_product, TestPhase3.test_p3_t35_wrong_lot, TestPhase3.test_p3_t36_wrong_shade, TestPhase3.test_p3_t37_wrong_calibre, TestPhase3.test_p3_t38_wrong_batch, TestPhase3.test_p3_t39_shortage, TestPhase3.test_p3_t40_overage, TestPhase3.test_p3_t41_offsetting_lots, TestPhase3.test_p3_t42_inspector_difference, TestPhase3.test_p3_t43_incomplete_checklist, TestPhase3.test_p3_t44_failed_checklist, TestPhase3.test_p3_t45_invalid_na, TestPhase3.test_p3_t46_independent_success, TestPhase3.test_p3_t47_no_self_inspection, TestPhase3.test_p3_t48_unauthorized, TestPhase3.test_p3_t49_direct_state, TestPhase3.test_p3_t50_no_stock_validation, TestPhase3.test_p3_t51_snapshot, TestPhase3.test_p3_t52_snapshot_immutable, TestPhase3.test_p3_t53_quantity_stale, TestPhase3.test_p3_t54_lot_stale, TestPhase3.test_p3_t55_package_stale, TestPhase3.test_p3_t56_requirement_stale, TestPhase3.test_p3_t57_observation_protected, TestPhase3.test_p3_t58_chatter, TestPhase3.test_p3_t59_revisions, TestPhase3.test_p3_t60_new_inspection_required, TestPhase3.test_p3_t61_partial, TestPhase3.test_p3_t62_backorder_independent, TestPhase3.test_p3_t63_backorder_no_pallets, TestPhase3.test_p3_t64_cancellation, TestPhase3.test_p3_t65_company_access, TestPhase3.test_p3_t66_child_company, TestPhase3.test_p3_t67_evidence_access, TestPhase3.test_p3_t68_final_evidence, TestPhase3.test_p3_t69_identifier, TestPhase3.test_p3_t70_ambiguous, TestPhase3.test_p3_t71_unknown_identifier, TestPhase3.test_p3_t72_current_constraint, TestPhase3.test_p3_t73_active_claim_constraint, TestPhase3.test_p3_t74_snapshot_constraint, TestPhase3.test_p3_t75_transaction_rollback, TestPhase3.test_p3_t76_phase_foundation, TestPhase3.test_package_role_and_missing_contents, TestPhase3.test_partial_unpicked_move_is_not_shortage, TestPhase3.test_real_two_company_verification_isolation, TestPhase3.test_relevant_na_is_rejected, TestPhase3.test_source_package_scope, TestPhase3.test_submitted_operator_and_inspector_evidence_protected
+
+Exact results and per-criterion limitations: .test/phase5-acceptance-results.json.
+
+AC-21: Lot requirement matching
+-------------------------------
+
+IMPLEMENTED; associated backend suite PASSED
+
+Source: models/dispatch.py, models/dispatch_detail.py, models/dispatch_reconcile.py
+
+Tests: TestPhase3.test_backend_ui_contracts, TestPhase3.test_completed_lifecycle_allows_pallet_identifier_reuse, TestPhase3.test_context_attachment_cannot_bypass_finalization, TestPhase3.test_context_defaults_cannot_forge_evidence, TestPhase3.test_cross_phase_standard_receipt, TestPhase3.test_exact_pallet_reconciliation_example, TestPhase3.test_large_dispatch, TestPhase3.test_mixed_nonceramic_package_scope, TestPhase3.test_mixed_product_pallet_preserves_separate_reconciliation, TestPhase3.test_p3_t01_prepare, TestPhase3.test_p3_t02_idempotent, TestPhase3.test_p3_t03_ordinary, TestPhase3.test_p3_t04_receipt, TestPhase3.test_p3_t05_return, TestPhase3.test_p3_t06_cancelled, TestPhase3.test_p3_t07_missing_requirement, TestPhase3.test_p3_t08_execution_quantity, TestPhase3.test_p3_t09_reservations, TestPhase3.test_p3_t10_protected_expected, TestPhase3.test_p3_t11_observation, TestPhase3.test_p3_t12_unexpected_product, TestPhase3.test_p3_t13_unexpected_lot, TestPhase3.test_p3_t14_unknown_shade, TestPhase3.test_p3_t15_unknown_calibre, TestPhase3.test_p3_t16_full_boxes, TestPhase3.test_p3_t17_loose, TestPhase3.test_p3_t18_loose_prohibited, TestPhase3.test_p3_t19_fractional, TestPhase3.test_p3_t20_nonfinite, TestPhase3.test_p3_t21_confirmed_area, TestPhase3.test_p3_t22_manual_pallet, TestPhase3.test_p3_t23_standard_package, TestPhase3.test_p3_t24_duplicate_pallet, TestPhase3.test_p3_t25_duplicate_package, TestPhase3.test_p3_t26_active_claim, TestPhase3.test_p3_t27_package_company, TestPhase3.test_p3_t28_actual_count, TestPhase3.test_p3_t29_estimate_independent, TestPhase3.test_p3_t30_unpalletized, TestPhase3.test_p3_t31_partial_pallet, TestPhase3.test_p3_t32_capacity, TestPhase3.test_p3_t33_multi_lot_pallet, TestPhase3.test_p3_t34_wrong_product, TestPhase3.test_p3_t35_wrong_lot, TestPhase3.test_p3_t36_wrong_shade, TestPhase3.test_p3_t37_wrong_calibre, TestPhase3.test_p3_t38_wrong_batch, TestPhase3.test_p3_t39_shortage, TestPhase3.test_p3_t40_overage, TestPhase3.test_p3_t41_offsetting_lots, TestPhase3.test_p3_t42_inspector_difference, TestPhase3.test_p3_t43_incomplete_checklist, TestPhase3.test_p3_t44_failed_checklist, TestPhase3.test_p3_t45_invalid_na, TestPhase3.test_p3_t46_independent_success, TestPhase3.test_p3_t47_no_self_inspection, TestPhase3.test_p3_t48_unauthorized, TestPhase3.test_p3_t49_direct_state, TestPhase3.test_p3_t50_no_stock_validation, TestPhase3.test_p3_t51_snapshot, TestPhase3.test_p3_t52_snapshot_immutable, TestPhase3.test_p3_t53_quantity_stale, TestPhase3.test_p3_t54_lot_stale, TestPhase3.test_p3_t55_package_stale, TestPhase3.test_p3_t56_requirement_stale, TestPhase3.test_p3_t57_observation_protected, TestPhase3.test_p3_t58_chatter, TestPhase3.test_p3_t59_revisions, TestPhase3.test_p3_t60_new_inspection_required, TestPhase3.test_p3_t61_partial, TestPhase3.test_p3_t62_backorder_independent, TestPhase3.test_p3_t63_backorder_no_pallets, TestPhase3.test_p3_t64_cancellation, TestPhase3.test_p3_t65_company_access, TestPhase3.test_p3_t66_child_company, TestPhase3.test_p3_t67_evidence_access, TestPhase3.test_p3_t68_final_evidence, TestPhase3.test_p3_t69_identifier, TestPhase3.test_p3_t70_ambiguous, TestPhase3.test_p3_t71_unknown_identifier, TestPhase3.test_p3_t72_current_constraint, TestPhase3.test_p3_t73_active_claim_constraint, TestPhase3.test_p3_t74_snapshot_constraint, TestPhase3.test_p3_t75_transaction_rollback, TestPhase3.test_p3_t76_phase_foundation, TestPhase3.test_package_role_and_missing_contents, TestPhase3.test_partial_unpicked_move_is_not_shortage, TestPhase3.test_real_two_company_verification_isolation, TestPhase3.test_relevant_na_is_rejected, TestPhase3.test_source_package_scope, TestPhase3.test_submitted_operator_and_inspector_evidence_protected
+
+Exact results and per-criterion limitations: .test/phase5-acceptance-results.json.
+
+AC-22: Quantity reconciliation
+------------------------------
+
+IMPLEMENTED; associated backend suite PASSED
+
+Source: models/dispatch.py, models/dispatch_detail.py, models/dispatch_reconcile.py
+
+Tests: TestPhase3.test_backend_ui_contracts, TestPhase3.test_completed_lifecycle_allows_pallet_identifier_reuse, TestPhase3.test_context_attachment_cannot_bypass_finalization, TestPhase3.test_context_defaults_cannot_forge_evidence, TestPhase3.test_cross_phase_standard_receipt, TestPhase3.test_exact_pallet_reconciliation_example, TestPhase3.test_large_dispatch, TestPhase3.test_mixed_nonceramic_package_scope, TestPhase3.test_mixed_product_pallet_preserves_separate_reconciliation, TestPhase3.test_p3_t01_prepare, TestPhase3.test_p3_t02_idempotent, TestPhase3.test_p3_t03_ordinary, TestPhase3.test_p3_t04_receipt, TestPhase3.test_p3_t05_return, TestPhase3.test_p3_t06_cancelled, TestPhase3.test_p3_t07_missing_requirement, TestPhase3.test_p3_t08_execution_quantity, TestPhase3.test_p3_t09_reservations, TestPhase3.test_p3_t10_protected_expected, TestPhase3.test_p3_t11_observation, TestPhase3.test_p3_t12_unexpected_product, TestPhase3.test_p3_t13_unexpected_lot, TestPhase3.test_p3_t14_unknown_shade, TestPhase3.test_p3_t15_unknown_calibre, TestPhase3.test_p3_t16_full_boxes, TestPhase3.test_p3_t17_loose, TestPhase3.test_p3_t18_loose_prohibited, TestPhase3.test_p3_t19_fractional, TestPhase3.test_p3_t20_nonfinite, TestPhase3.test_p3_t21_confirmed_area, TestPhase3.test_p3_t22_manual_pallet, TestPhase3.test_p3_t23_standard_package, TestPhase3.test_p3_t24_duplicate_pallet, TestPhase3.test_p3_t25_duplicate_package, TestPhase3.test_p3_t26_active_claim, TestPhase3.test_p3_t27_package_company, TestPhase3.test_p3_t28_actual_count, TestPhase3.test_p3_t29_estimate_independent, TestPhase3.test_p3_t30_unpalletized, TestPhase3.test_p3_t31_partial_pallet, TestPhase3.test_p3_t32_capacity, TestPhase3.test_p3_t33_multi_lot_pallet, TestPhase3.test_p3_t34_wrong_product, TestPhase3.test_p3_t35_wrong_lot, TestPhase3.test_p3_t36_wrong_shade, TestPhase3.test_p3_t37_wrong_calibre, TestPhase3.test_p3_t38_wrong_batch, TestPhase3.test_p3_t39_shortage, TestPhase3.test_p3_t40_overage, TestPhase3.test_p3_t41_offsetting_lots, TestPhase3.test_p3_t42_inspector_difference, TestPhase3.test_p3_t43_incomplete_checklist, TestPhase3.test_p3_t44_failed_checklist, TestPhase3.test_p3_t45_invalid_na, TestPhase3.test_p3_t46_independent_success, TestPhase3.test_p3_t47_no_self_inspection, TestPhase3.test_p3_t48_unauthorized, TestPhase3.test_p3_t49_direct_state, TestPhase3.test_p3_t50_no_stock_validation, TestPhase3.test_p3_t51_snapshot, TestPhase3.test_p3_t52_snapshot_immutable, TestPhase3.test_p3_t53_quantity_stale, TestPhase3.test_p3_t54_lot_stale, TestPhase3.test_p3_t55_package_stale, TestPhase3.test_p3_t56_requirement_stale, TestPhase3.test_p3_t57_observation_protected, TestPhase3.test_p3_t58_chatter, TestPhase3.test_p3_t59_revisions, TestPhase3.test_p3_t60_new_inspection_required, TestPhase3.test_p3_t61_partial, TestPhase3.test_p3_t62_backorder_independent, TestPhase3.test_p3_t63_backorder_no_pallets, TestPhase3.test_p3_t64_cancellation, TestPhase3.test_p3_t65_company_access, TestPhase3.test_p3_t66_child_company, TestPhase3.test_p3_t67_evidence_access, TestPhase3.test_p3_t68_final_evidence, TestPhase3.test_p3_t69_identifier, TestPhase3.test_p3_t70_ambiguous, TestPhase3.test_p3_t71_unknown_identifier, TestPhase3.test_p3_t72_current_constraint, TestPhase3.test_p3_t73_active_claim_constraint, TestPhase3.test_p3_t74_snapshot_constraint, TestPhase3.test_p3_t75_transaction_rollback, TestPhase3.test_p3_t76_phase_foundation, TestPhase3.test_package_role_and_missing_contents, TestPhase3.test_partial_unpicked_move_is_not_shortage, TestPhase3.test_real_two_company_verification_isolation, TestPhase3.test_relevant_na_is_rejected, TestPhase3.test_source_package_scope, TestPhase3.test_submitted_operator_and_inspector_evidence_protected
+
+Exact results and per-criterion limitations: .test/phase5-acceptance-results.json.
+
+AC-23: Pallet claims and concurrency
+------------------------------------
+
+IMPLEMENTED; associated backend suite PASSED
+
+Source: models/dispatch.py, models/dispatch_detail.py, models/dispatch_reconcile.py
+
+Tests: TestPhase3.test_backend_ui_contracts, TestPhase3.test_completed_lifecycle_allows_pallet_identifier_reuse, TestPhase3.test_context_attachment_cannot_bypass_finalization, TestPhase3.test_context_defaults_cannot_forge_evidence, TestPhase3.test_cross_phase_standard_receipt, TestPhase3.test_exact_pallet_reconciliation_example, TestPhase3.test_large_dispatch, TestPhase3.test_mixed_nonceramic_package_scope, TestPhase3.test_mixed_product_pallet_preserves_separate_reconciliation, TestPhase3.test_p3_t01_prepare, TestPhase3.test_p3_t02_idempotent, TestPhase3.test_p3_t03_ordinary, TestPhase3.test_p3_t04_receipt, TestPhase3.test_p3_t05_return, TestPhase3.test_p3_t06_cancelled, TestPhase3.test_p3_t07_missing_requirement, TestPhase3.test_p3_t08_execution_quantity, TestPhase3.test_p3_t09_reservations, TestPhase3.test_p3_t10_protected_expected, TestPhase3.test_p3_t11_observation, TestPhase3.test_p3_t12_unexpected_product, TestPhase3.test_p3_t13_unexpected_lot, TestPhase3.test_p3_t14_unknown_shade, TestPhase3.test_p3_t15_unknown_calibre, TestPhase3.test_p3_t16_full_boxes, TestPhase3.test_p3_t17_loose, TestPhase3.test_p3_t18_loose_prohibited, TestPhase3.test_p3_t19_fractional, TestPhase3.test_p3_t20_nonfinite, TestPhase3.test_p3_t21_confirmed_area, TestPhase3.test_p3_t22_manual_pallet, TestPhase3.test_p3_t23_standard_package, TestPhase3.test_p3_t24_duplicate_pallet, TestPhase3.test_p3_t25_duplicate_package, TestPhase3.test_p3_t26_active_claim, TestPhase3.test_p3_t27_package_company, TestPhase3.test_p3_t28_actual_count, TestPhase3.test_p3_t29_estimate_independent, TestPhase3.test_p3_t30_unpalletized, TestPhase3.test_p3_t31_partial_pallet, TestPhase3.test_p3_t32_capacity, TestPhase3.test_p3_t33_multi_lot_pallet, TestPhase3.test_p3_t34_wrong_product, TestPhase3.test_p3_t35_wrong_lot, TestPhase3.test_p3_t36_wrong_shade, TestPhase3.test_p3_t37_wrong_calibre, TestPhase3.test_p3_t38_wrong_batch, TestPhase3.test_p3_t39_shortage, TestPhase3.test_p3_t40_overage, TestPhase3.test_p3_t41_offsetting_lots, TestPhase3.test_p3_t42_inspector_difference, TestPhase3.test_p3_t43_incomplete_checklist, TestPhase3.test_p3_t44_failed_checklist, TestPhase3.test_p3_t45_invalid_na, TestPhase3.test_p3_t46_independent_success, TestPhase3.test_p3_t47_no_self_inspection, TestPhase3.test_p3_t48_unauthorized, TestPhase3.test_p3_t49_direct_state, TestPhase3.test_p3_t50_no_stock_validation, TestPhase3.test_p3_t51_snapshot, TestPhase3.test_p3_t52_snapshot_immutable, TestPhase3.test_p3_t53_quantity_stale, TestPhase3.test_p3_t54_lot_stale, TestPhase3.test_p3_t55_package_stale, TestPhase3.test_p3_t56_requirement_stale, TestPhase3.test_p3_t57_observation_protected, TestPhase3.test_p3_t58_chatter, TestPhase3.test_p3_t59_revisions, TestPhase3.test_p3_t60_new_inspection_required, TestPhase3.test_p3_t61_partial, TestPhase3.test_p3_t62_backorder_independent, TestPhase3.test_p3_t63_backorder_no_pallets, TestPhase3.test_p3_t64_cancellation, TestPhase3.test_p3_t65_company_access, TestPhase3.test_p3_t66_child_company, TestPhase3.test_p3_t67_evidence_access, TestPhase3.test_p3_t68_final_evidence, TestPhase3.test_p3_t69_identifier, TestPhase3.test_p3_t70_ambiguous, TestPhase3.test_p3_t71_unknown_identifier, TestPhase3.test_p3_t72_current_constraint, TestPhase3.test_p3_t73_active_claim_constraint, TestPhase3.test_p3_t74_snapshot_constraint, TestPhase3.test_p3_t75_transaction_rollback, TestPhase3.test_p3_t76_phase_foundation, TestPhase3.test_package_role_and_missing_contents, TestPhase3.test_partial_unpicked_move_is_not_shortage, TestPhase3.test_real_two_company_verification_isolation, TestPhase3.test_relevant_na_is_rejected, TestPhase3.test_source_package_scope, TestPhase3.test_submitted_operator_and_inspector_evidence_protected
+
+Exact results and per-criterion limitations: .test/phase5-acceptance-results.json.
+
+AC-24: Final stock hard blocks
+------------------------------
+
+IMPLEMENTED; associated backend suite PASSED
+
+Source: models/dispatch_authorization.py, models/shipment.py, models/shipment_history.py, models/report_security.py
+
+Tests: TestPhase5Complete.test_approval_invalidates_on_quantity_change_and_refresh_is_pure, TestPhase5Complete.test_approved_deviation_consumes_only_after_completion, TestPhase5Complete.test_auditor_and_self_approver_have_no_completion_authority, TestPhase5Complete.test_backorders_are_separate_verified_completed_shipments, TestPhase5Complete.test_completed_dates_and_trend_use_user_timezone_boundaries, TestPhase5Complete.test_completed_multi_company_counts_pdf_and_export_are_isolated, TestPhase5Complete.test_completed_partial_returns_preserve_gross_and_net, TestPhase5Complete.test_concession_decision_durations_pending_population_and_history, TestPhase5Complete.test_customer_html_is_frozen_and_excludes_internal_evidence, TestPhase5Complete.test_draft_cancelled_and_wrong_lot_returns_are_not_misallocated, TestPhase5Complete.test_evidence_private_and_immutable, TestPhase5Complete.test_hard_shortage_never_eligible_for_concession, TestPhase5Complete.test_historical_fields_survive_permitted_config_and_display_changes, TestPhase5Complete.test_immutable_snapshot_and_completed_stock, TestPhase5Complete.test_live_dashboard_is_bounded_and_performance_is_measured, TestPhase5Complete.test_loose_pieces_are_separate_and_unpalletized_is_not_a_pallet, TestPhase5Complete.test_management_filters_dates_trends_and_empty_state, TestPhase5Complete.test_mixed_product_pallet_quantities_do_not_multiply, TestPhase5Complete.test_no_lot_constraint_can_hide_behind_eligible_shade_error, TestPhase5Complete.test_normal_completion_snapshot_and_dashboard, TestPhase5Complete.test_packing_list_rejects_config_only_user_and_uncompleted, TestPhase5Complete.test_readiness_counts_unprepared_and_buckets_reconcile, TestPhase5Complete.test_real_100_box_manifest_example_and_pallet_reuse, TestPhase5Complete.test_rejected_and_pending_concessions_cannot_complete, TestPhase5Complete.test_repeat_order_requires_explicit_basis_for_prior_deviation, TestPhase5Complete.test_role_specific_report_view_metadata_and_navigation, TestPhase5Complete.test_search_filters_validate_source_and_support_full_choice_search, TestPhase5Complete.test_stock_failure_rolls_back_snapshot_and_concession_consumption, TestPhase5Complete.test_unauthorized_direct_pdf_export_and_report_id_filters, TestPhase5Complete.test_unverified_delivery_and_direct_done_are_blocked
+
+Exact results and per-criterion limitations: .test/phase5-acceptance-results.json.
+
+AC-25: Authorized exception requests
+------------------------------------
+
+IMPLEMENTED; associated backend suite PASSED
+
+Source: models/dispatch_authorization.py, models/shipment.py, models/shipment_history.py, models/report_security.py
+
+Tests: TestPhase5Complete.test_approval_invalidates_on_quantity_change_and_refresh_is_pure, TestPhase5Complete.test_approved_deviation_consumes_only_after_completion, TestPhase5Complete.test_auditor_and_self_approver_have_no_completion_authority, TestPhase5Complete.test_backorders_are_separate_verified_completed_shipments, TestPhase5Complete.test_completed_dates_and_trend_use_user_timezone_boundaries, TestPhase5Complete.test_completed_multi_company_counts_pdf_and_export_are_isolated, TestPhase5Complete.test_completed_partial_returns_preserve_gross_and_net, TestPhase5Complete.test_concession_decision_durations_pending_population_and_history, TestPhase5Complete.test_customer_html_is_frozen_and_excludes_internal_evidence, TestPhase5Complete.test_draft_cancelled_and_wrong_lot_returns_are_not_misallocated, TestPhase5Complete.test_evidence_private_and_immutable, TestPhase5Complete.test_hard_shortage_never_eligible_for_concession, TestPhase5Complete.test_historical_fields_survive_permitted_config_and_display_changes, TestPhase5Complete.test_immutable_snapshot_and_completed_stock, TestPhase5Complete.test_live_dashboard_is_bounded_and_performance_is_measured, TestPhase5Complete.test_loose_pieces_are_separate_and_unpalletized_is_not_a_pallet, TestPhase5Complete.test_management_filters_dates_trends_and_empty_state, TestPhase5Complete.test_mixed_product_pallet_quantities_do_not_multiply, TestPhase5Complete.test_no_lot_constraint_can_hide_behind_eligible_shade_error, TestPhase5Complete.test_normal_completion_snapshot_and_dashboard, TestPhase5Complete.test_packing_list_rejects_config_only_user_and_uncompleted, TestPhase5Complete.test_readiness_counts_unprepared_and_buckets_reconcile, TestPhase5Complete.test_real_100_box_manifest_example_and_pallet_reuse, TestPhase5Complete.test_rejected_and_pending_concessions_cannot_complete, TestPhase5Complete.test_repeat_order_requires_explicit_basis_for_prior_deviation, TestPhase5Complete.test_role_specific_report_view_metadata_and_navigation, TestPhase5Complete.test_search_filters_validate_source_and_support_full_choice_search, TestPhase5Complete.test_stock_failure_rolls_back_snapshot_and_concession_consumption, TestPhase5Complete.test_unauthorized_direct_pdf_export_and_report_id_filters, TestPhase5Complete.test_unverified_delivery_and_direct_done_are_blocked
+
+Exact results and per-criterion limitations: .test/phase5-acceptance-results.json.
+
+AC-26: Evidence-backed manager decisions
+----------------------------------------
+
+IMPLEMENTED; associated backend suite PASSED
+
+Source: models/dispatch_authorization.py, models/shipment.py, models/shipment_history.py, models/report_security.py
+
+Tests: TestPhase5Complete.test_approval_invalidates_on_quantity_change_and_refresh_is_pure, TestPhase5Complete.test_approved_deviation_consumes_only_after_completion, TestPhase5Complete.test_auditor_and_self_approver_have_no_completion_authority, TestPhase5Complete.test_backorders_are_separate_verified_completed_shipments, TestPhase5Complete.test_completed_dates_and_trend_use_user_timezone_boundaries, TestPhase5Complete.test_completed_multi_company_counts_pdf_and_export_are_isolated, TestPhase5Complete.test_completed_partial_returns_preserve_gross_and_net, TestPhase5Complete.test_concession_decision_durations_pending_population_and_history, TestPhase5Complete.test_customer_html_is_frozen_and_excludes_internal_evidence, TestPhase5Complete.test_draft_cancelled_and_wrong_lot_returns_are_not_misallocated, TestPhase5Complete.test_evidence_private_and_immutable, TestPhase5Complete.test_hard_shortage_never_eligible_for_concession, TestPhase5Complete.test_historical_fields_survive_permitted_config_and_display_changes, TestPhase5Complete.test_immutable_snapshot_and_completed_stock, TestPhase5Complete.test_live_dashboard_is_bounded_and_performance_is_measured, TestPhase5Complete.test_loose_pieces_are_separate_and_unpalletized_is_not_a_pallet, TestPhase5Complete.test_management_filters_dates_trends_and_empty_state, TestPhase5Complete.test_mixed_product_pallet_quantities_do_not_multiply, TestPhase5Complete.test_no_lot_constraint_can_hide_behind_eligible_shade_error, TestPhase5Complete.test_normal_completion_snapshot_and_dashboard, TestPhase5Complete.test_packing_list_rejects_config_only_user_and_uncompleted, TestPhase5Complete.test_readiness_counts_unprepared_and_buckets_reconcile, TestPhase5Complete.test_real_100_box_manifest_example_and_pallet_reuse, TestPhase5Complete.test_rejected_and_pending_concessions_cannot_complete, TestPhase5Complete.test_repeat_order_requires_explicit_basis_for_prior_deviation, TestPhase5Complete.test_role_specific_report_view_metadata_and_navigation, TestPhase5Complete.test_search_filters_validate_source_and_support_full_choice_search, TestPhase5Complete.test_stock_failure_rolls_back_snapshot_and_concession_consumption, TestPhase5Complete.test_unauthorized_direct_pdf_export_and_report_id_filters, TestPhase5Complete.test_unverified_delivery_and_direct_done_are_blocked
+
+Exact results and per-criterion limitations: .test/phase5-acceptance-results.json.
+
+AC-27: Independent authorization roles
+--------------------------------------
+
+IMPLEMENTED; associated backend suite PASSED
+
+Source: models/dispatch_authorization.py, models/shipment.py, models/shipment_history.py, models/report_security.py
+
+Tests: TestPhase5Complete.test_approval_invalidates_on_quantity_change_and_refresh_is_pure, TestPhase5Complete.test_approved_deviation_consumes_only_after_completion, TestPhase5Complete.test_auditor_and_self_approver_have_no_completion_authority, TestPhase5Complete.test_backorders_are_separate_verified_completed_shipments, TestPhase5Complete.test_completed_dates_and_trend_use_user_timezone_boundaries, TestPhase5Complete.test_completed_multi_company_counts_pdf_and_export_are_isolated, TestPhase5Complete.test_completed_partial_returns_preserve_gross_and_net, TestPhase5Complete.test_concession_decision_durations_pending_population_and_history, TestPhase5Complete.test_customer_html_is_frozen_and_excludes_internal_evidence, TestPhase5Complete.test_draft_cancelled_and_wrong_lot_returns_are_not_misallocated, TestPhase5Complete.test_evidence_private_and_immutable, TestPhase5Complete.test_hard_shortage_never_eligible_for_concession, TestPhase5Complete.test_historical_fields_survive_permitted_config_and_display_changes, TestPhase5Complete.test_immutable_snapshot_and_completed_stock, TestPhase5Complete.test_live_dashboard_is_bounded_and_performance_is_measured, TestPhase5Complete.test_loose_pieces_are_separate_and_unpalletized_is_not_a_pallet, TestPhase5Complete.test_management_filters_dates_trends_and_empty_state, TestPhase5Complete.test_mixed_product_pallet_quantities_do_not_multiply, TestPhase5Complete.test_no_lot_constraint_can_hide_behind_eligible_shade_error, TestPhase5Complete.test_normal_completion_snapshot_and_dashboard, TestPhase5Complete.test_packing_list_rejects_config_only_user_and_uncompleted, TestPhase5Complete.test_readiness_counts_unprepared_and_buckets_reconcile, TestPhase5Complete.test_real_100_box_manifest_example_and_pallet_reuse, TestPhase5Complete.test_rejected_and_pending_concessions_cannot_complete, TestPhase5Complete.test_repeat_order_requires_explicit_basis_for_prior_deviation, TestPhase5Complete.test_role_specific_report_view_metadata_and_navigation, TestPhase5Complete.test_search_filters_validate_source_and_support_full_choice_search, TestPhase5Complete.test_stock_failure_rolls_back_snapshot_and_concession_consumption, TestPhase5Complete.test_unauthorized_direct_pdf_export_and_report_id_filters, TestPhase5Complete.test_unverified_delivery_and_direct_done_are_blocked
+
+Exact results and per-criterion limitations: .test/phase5-acceptance-results.json.
+
+AC-28: Approval freshness and invalidation
+------------------------------------------
+
+IMPLEMENTED; associated backend suite PASSED
+
+Source: models/dispatch_authorization.py, models/shipment.py, models/shipment_history.py, models/report_security.py
+
+Tests: TestPhase5Complete.test_approval_invalidates_on_quantity_change_and_refresh_is_pure, TestPhase5Complete.test_approved_deviation_consumes_only_after_completion, TestPhase5Complete.test_auditor_and_self_approver_have_no_completion_authority, TestPhase5Complete.test_backorders_are_separate_verified_completed_shipments, TestPhase5Complete.test_completed_dates_and_trend_use_user_timezone_boundaries, TestPhase5Complete.test_completed_multi_company_counts_pdf_and_export_are_isolated, TestPhase5Complete.test_completed_partial_returns_preserve_gross_and_net, TestPhase5Complete.test_concession_decision_durations_pending_population_and_history, TestPhase5Complete.test_customer_html_is_frozen_and_excludes_internal_evidence, TestPhase5Complete.test_draft_cancelled_and_wrong_lot_returns_are_not_misallocated, TestPhase5Complete.test_evidence_private_and_immutable, TestPhase5Complete.test_hard_shortage_never_eligible_for_concession, TestPhase5Complete.test_historical_fields_survive_permitted_config_and_display_changes, TestPhase5Complete.test_immutable_snapshot_and_completed_stock, TestPhase5Complete.test_live_dashboard_is_bounded_and_performance_is_measured, TestPhase5Complete.test_loose_pieces_are_separate_and_unpalletized_is_not_a_pallet, TestPhase5Complete.test_management_filters_dates_trends_and_empty_state, TestPhase5Complete.test_mixed_product_pallet_quantities_do_not_multiply, TestPhase5Complete.test_no_lot_constraint_can_hide_behind_eligible_shade_error, TestPhase5Complete.test_normal_completion_snapshot_and_dashboard, TestPhase5Complete.test_packing_list_rejects_config_only_user_and_uncompleted, TestPhase5Complete.test_readiness_counts_unprepared_and_buckets_reconcile, TestPhase5Complete.test_real_100_box_manifest_example_and_pallet_reuse, TestPhase5Complete.test_rejected_and_pending_concessions_cannot_complete, TestPhase5Complete.test_repeat_order_requires_explicit_basis_for_prior_deviation, TestPhase5Complete.test_role_specific_report_view_metadata_and_navigation, TestPhase5Complete.test_search_filters_validate_source_and_support_full_choice_search, TestPhase5Complete.test_stock_failure_rolls_back_snapshot_and_concession_consumption, TestPhase5Complete.test_unauthorized_direct_pdf_export_and_report_id_filters, TestPhase5Complete.test_unverified_delivery_and_direct_done_are_blocked
+
+Exact results and per-criterion limitations: .test/phase5-acceptance-results.json.
+
+AC-29: Final transactional stock authorization
+----------------------------------------------
+
+IMPLEMENTED; associated backend suite PASSED
+
+Source: models/dispatch_authorization.py, models/shipment.py, models/shipment_history.py, models/report_security.py
+
+Tests: TestPhase5Complete.test_approval_invalidates_on_quantity_change_and_refresh_is_pure, TestPhase5Complete.test_approved_deviation_consumes_only_after_completion, TestPhase5Complete.test_auditor_and_self_approver_have_no_completion_authority, TestPhase5Complete.test_backorders_are_separate_verified_completed_shipments, TestPhase5Complete.test_completed_dates_and_trend_use_user_timezone_boundaries, TestPhase5Complete.test_completed_multi_company_counts_pdf_and_export_are_isolated, TestPhase5Complete.test_completed_partial_returns_preserve_gross_and_net, TestPhase5Complete.test_concession_decision_durations_pending_population_and_history, TestPhase5Complete.test_customer_html_is_frozen_and_excludes_internal_evidence, TestPhase5Complete.test_draft_cancelled_and_wrong_lot_returns_are_not_misallocated, TestPhase5Complete.test_evidence_private_and_immutable, TestPhase5Complete.test_hard_shortage_never_eligible_for_concession, TestPhase5Complete.test_historical_fields_survive_permitted_config_and_display_changes, TestPhase5Complete.test_immutable_snapshot_and_completed_stock, TestPhase5Complete.test_live_dashboard_is_bounded_and_performance_is_measured, TestPhase5Complete.test_loose_pieces_are_separate_and_unpalletized_is_not_a_pallet, TestPhase5Complete.test_management_filters_dates_trends_and_empty_state, TestPhase5Complete.test_mixed_product_pallet_quantities_do_not_multiply, TestPhase5Complete.test_no_lot_constraint_can_hide_behind_eligible_shade_error, TestPhase5Complete.test_normal_completion_snapshot_and_dashboard, TestPhase5Complete.test_packing_list_rejects_config_only_user_and_uncompleted, TestPhase5Complete.test_readiness_counts_unprepared_and_buckets_reconcile, TestPhase5Complete.test_real_100_box_manifest_example_and_pallet_reuse, TestPhase5Complete.test_rejected_and_pending_concessions_cannot_complete, TestPhase5Complete.test_repeat_order_requires_explicit_basis_for_prior_deviation, TestPhase5Complete.test_role_specific_report_view_metadata_and_navigation, TestPhase5Complete.test_search_filters_validate_source_and_support_full_choice_search, TestPhase5Complete.test_stock_failure_rolls_back_snapshot_and_concession_consumption, TestPhase5Complete.test_unauthorized_direct_pdf_export_and_report_id_filters, TestPhase5Complete.test_unverified_delivery_and_direct_done_are_blocked
+
+Exact results and per-criterion limitations: .test/phase5-acceptance-results.json.
+
+AC-30: Partial deliveries and backorders
+----------------------------------------
+
+IMPLEMENTED; associated backend suite PASSED
+
+Source: models/dispatch_authorization.py, models/shipment.py, models/shipment_history.py, models/report_security.py
+
+Tests: TestPhase5Complete.test_approval_invalidates_on_quantity_change_and_refresh_is_pure, TestPhase5Complete.test_approved_deviation_consumes_only_after_completion, TestPhase5Complete.test_auditor_and_self_approver_have_no_completion_authority, TestPhase5Complete.test_backorders_are_separate_verified_completed_shipments, TestPhase5Complete.test_completed_dates_and_trend_use_user_timezone_boundaries, TestPhase5Complete.test_completed_multi_company_counts_pdf_and_export_are_isolated, TestPhase5Complete.test_completed_partial_returns_preserve_gross_and_net, TestPhase5Complete.test_concession_decision_durations_pending_population_and_history, TestPhase5Complete.test_customer_html_is_frozen_and_excludes_internal_evidence, TestPhase5Complete.test_draft_cancelled_and_wrong_lot_returns_are_not_misallocated, TestPhase5Complete.test_evidence_private_and_immutable, TestPhase5Complete.test_hard_shortage_never_eligible_for_concession, TestPhase5Complete.test_historical_fields_survive_permitted_config_and_display_changes, TestPhase5Complete.test_immutable_snapshot_and_completed_stock, TestPhase5Complete.test_live_dashboard_is_bounded_and_performance_is_measured, TestPhase5Complete.test_loose_pieces_are_separate_and_unpalletized_is_not_a_pallet, TestPhase5Complete.test_management_filters_dates_trends_and_empty_state, TestPhase5Complete.test_mixed_product_pallet_quantities_do_not_multiply, TestPhase5Complete.test_no_lot_constraint_can_hide_behind_eligible_shade_error, TestPhase5Complete.test_normal_completion_snapshot_and_dashboard, TestPhase5Complete.test_packing_list_rejects_config_only_user_and_uncompleted, TestPhase5Complete.test_readiness_counts_unprepared_and_buckets_reconcile, TestPhase5Complete.test_real_100_box_manifest_example_and_pallet_reuse, TestPhase5Complete.test_rejected_and_pending_concessions_cannot_complete, TestPhase5Complete.test_repeat_order_requires_explicit_basis_for_prior_deviation, TestPhase5Complete.test_role_specific_report_view_metadata_and_navigation, TestPhase5Complete.test_search_filters_validate_source_and_support_full_choice_search, TestPhase5Complete.test_stock_failure_rolls_back_snapshot_and_concession_consumption, TestPhase5Complete.test_unauthorized_direct_pdf_export_and_report_id_filters, TestPhase5Complete.test_unverified_delivery_and_direct_done_are_blocked
+
+Exact results and per-criterion limitations: .test/phase5-acceptance-results.json.
+
+AC-31: Returns and preserved gross history
+------------------------------------------
+
+IMPLEMENTED; associated backend suite PASSED
+
+Source: models/dispatch_authorization.py, models/shipment.py, models/shipment_history.py, models/report_security.py
+
+Tests: TestPhase5Complete.test_approval_invalidates_on_quantity_change_and_refresh_is_pure, TestPhase5Complete.test_approved_deviation_consumes_only_after_completion, TestPhase5Complete.test_auditor_and_self_approver_have_no_completion_authority, TestPhase5Complete.test_backorders_are_separate_verified_completed_shipments, TestPhase5Complete.test_completed_dates_and_trend_use_user_timezone_boundaries, TestPhase5Complete.test_completed_multi_company_counts_pdf_and_export_are_isolated, TestPhase5Complete.test_completed_partial_returns_preserve_gross_and_net, TestPhase5Complete.test_concession_decision_durations_pending_population_and_history, TestPhase5Complete.test_customer_html_is_frozen_and_excludes_internal_evidence, TestPhase5Complete.test_draft_cancelled_and_wrong_lot_returns_are_not_misallocated, TestPhase5Complete.test_evidence_private_and_immutable, TestPhase5Complete.test_hard_shortage_never_eligible_for_concession, TestPhase5Complete.test_historical_fields_survive_permitted_config_and_display_changes, TestPhase5Complete.test_immutable_snapshot_and_completed_stock, TestPhase5Complete.test_live_dashboard_is_bounded_and_performance_is_measured, TestPhase5Complete.test_loose_pieces_are_separate_and_unpalletized_is_not_a_pallet, TestPhase5Complete.test_management_filters_dates_trends_and_empty_state, TestPhase5Complete.test_mixed_product_pallet_quantities_do_not_multiply, TestPhase5Complete.test_no_lot_constraint_can_hide_behind_eligible_shade_error, TestPhase5Complete.test_normal_completion_snapshot_and_dashboard, TestPhase5Complete.test_packing_list_rejects_config_only_user_and_uncompleted, TestPhase5Complete.test_readiness_counts_unprepared_and_buckets_reconcile, TestPhase5Complete.test_real_100_box_manifest_example_and_pallet_reuse, TestPhase5Complete.test_rejected_and_pending_concessions_cannot_complete, TestPhase5Complete.test_repeat_order_requires_explicit_basis_for_prior_deviation, TestPhase5Complete.test_role_specific_report_view_metadata_and_navigation, TestPhase5Complete.test_search_filters_validate_source_and_support_full_choice_search, TestPhase5Complete.test_stock_failure_rolls_back_snapshot_and_concession_consumption, TestPhase5Complete.test_unauthorized_direct_pdf_export_and_report_id_filters, TestPhase5Complete.test_unverified_delivery_and_direct_done_are_blocked
+
+Exact results and per-criterion limitations: .test/phase5-acceptance-results.json.
+
+AC-32: Multi-company and report security
+----------------------------------------
+
+IMPLEMENTED; associated backend suite PASSED
+
+Source: models/dispatch_authorization.py, models/shipment.py, models/shipment_history.py, models/report_security.py
+
+Tests: TestPhase5Complete.test_approval_invalidates_on_quantity_change_and_refresh_is_pure, TestPhase5Complete.test_approved_deviation_consumes_only_after_completion, TestPhase5Complete.test_auditor_and_self_approver_have_no_completion_authority, TestPhase5Complete.test_backorders_are_separate_verified_completed_shipments, TestPhase5Complete.test_completed_dates_and_trend_use_user_timezone_boundaries, TestPhase5Complete.test_completed_multi_company_counts_pdf_and_export_are_isolated, TestPhase5Complete.test_completed_partial_returns_preserve_gross_and_net, TestPhase5Complete.test_concession_decision_durations_pending_population_and_history, TestPhase5Complete.test_customer_html_is_frozen_and_excludes_internal_evidence, TestPhase5Complete.test_draft_cancelled_and_wrong_lot_returns_are_not_misallocated, TestPhase5Complete.test_evidence_private_and_immutable, TestPhase5Complete.test_hard_shortage_never_eligible_for_concession, TestPhase5Complete.test_historical_fields_survive_permitted_config_and_display_changes, TestPhase5Complete.test_immutable_snapshot_and_completed_stock, TestPhase5Complete.test_live_dashboard_is_bounded_and_performance_is_measured, TestPhase5Complete.test_loose_pieces_are_separate_and_unpalletized_is_not_a_pallet, TestPhase5Complete.test_management_filters_dates_trends_and_empty_state, TestPhase5Complete.test_mixed_product_pallet_quantities_do_not_multiply, TestPhase5Complete.test_no_lot_constraint_can_hide_behind_eligible_shade_error, TestPhase5Complete.test_normal_completion_snapshot_and_dashboard, TestPhase5Complete.test_packing_list_rejects_config_only_user_and_uncompleted, TestPhase5Complete.test_readiness_counts_unprepared_and_buckets_reconcile, TestPhase5Complete.test_real_100_box_manifest_example_and_pallet_reuse, TestPhase5Complete.test_rejected_and_pending_concessions_cannot_complete, TestPhase5Complete.test_repeat_order_requires_explicit_basis_for_prior_deviation, TestPhase5Complete.test_role_specific_report_view_metadata_and_navigation, TestPhase5Complete.test_search_filters_validate_source_and_support_full_choice_search, TestPhase5Complete.test_stock_failure_rolls_back_snapshot_and_concession_consumption, TestPhase5Complete.test_unauthorized_direct_pdf_export_and_report_id_filters, TestPhase5Complete.test_unverified_delivery_and_direct_done_are_blocked
+
+Exact results and per-criterion limitations: .test/phase5-acceptance-results.json.
+
+AC-33: Dashboard and mismatch reporting
+---------------------------------------
+
+IMPLEMENTED; associated backend suite PASSED
+
+Source: models/management_reporting.py, models/readiness_cache.py, static/src/inspection_dashboard.js, static/src/inspection_dashboard.xml, static/src/inspection_dashboard.scss
+
+Tests: TestPhase5Complete.test_approval_invalidates_on_quantity_change_and_refresh_is_pure, TestPhase5Complete.test_approved_deviation_consumes_only_after_completion, TestPhase5Complete.test_auditor_and_self_approver_have_no_completion_authority, TestPhase5Complete.test_backorders_are_separate_verified_completed_shipments, TestPhase5Complete.test_completed_dates_and_trend_use_user_timezone_boundaries, TestPhase5Complete.test_completed_multi_company_counts_pdf_and_export_are_isolated, TestPhase5Complete.test_completed_partial_returns_preserve_gross_and_net, TestPhase5Complete.test_concession_decision_durations_pending_population_and_history, TestPhase5Complete.test_customer_html_is_frozen_and_excludes_internal_evidence, TestPhase5Complete.test_draft_cancelled_and_wrong_lot_returns_are_not_misallocated, TestPhase5Complete.test_evidence_private_and_immutable, TestPhase5Complete.test_hard_shortage_never_eligible_for_concession, TestPhase5Complete.test_historical_fields_survive_permitted_config_and_display_changes, TestPhase5Complete.test_immutable_snapshot_and_completed_stock, TestPhase5Complete.test_live_dashboard_is_bounded_and_performance_is_measured, TestPhase5Complete.test_loose_pieces_are_separate_and_unpalletized_is_not_a_pallet, TestPhase5Complete.test_management_filters_dates_trends_and_empty_state, TestPhase5Complete.test_mixed_product_pallet_quantities_do_not_multiply, TestPhase5Complete.test_no_lot_constraint_can_hide_behind_eligible_shade_error, TestPhase5Complete.test_normal_completion_snapshot_and_dashboard, TestPhase5Complete.test_packing_list_rejects_config_only_user_and_uncompleted, TestPhase5Complete.test_readiness_counts_unprepared_and_buckets_reconcile, TestPhase5Complete.test_real_100_box_manifest_example_and_pallet_reuse, TestPhase5Complete.test_rejected_and_pending_concessions_cannot_complete, TestPhase5Complete.test_repeat_order_requires_explicit_basis_for_prior_deviation, TestPhase5Complete.test_role_specific_report_view_metadata_and_navigation, TestPhase5Complete.test_search_filters_validate_source_and_support_full_choice_search, TestPhase5Complete.test_stock_failure_rolls_back_snapshot_and_concession_consumption, TestPhase5Complete.test_unauthorized_direct_pdf_export_and_report_id_filters, TestPhase5Complete.test_unverified_delivery_and_direct_done_are_blocked
+
+Exact results and per-criterion limitations: .test/phase5-acceptance-results.json.
+
+AC-34: Actual ceramic packing-list PDF
+--------------------------------------
+
+IMPLEMENTED; actual PDF/page checks pending
+
+Source: report/packing_list.xml, models/report_security.py, models/shipment.py
+
+Tests: TestPhase5Complete.test_approval_invalidates_on_quantity_change_and_refresh_is_pure, TestPhase5Complete.test_approved_deviation_consumes_only_after_completion, TestPhase5Complete.test_auditor_and_self_approver_have_no_completion_authority, TestPhase5Complete.test_backorders_are_separate_verified_completed_shipments, TestPhase5Complete.test_completed_dates_and_trend_use_user_timezone_boundaries, TestPhase5Complete.test_completed_multi_company_counts_pdf_and_export_are_isolated, TestPhase5Complete.test_completed_partial_returns_preserve_gross_and_net, TestPhase5Complete.test_concession_decision_durations_pending_population_and_history, TestPhase5Complete.test_customer_html_is_frozen_and_excludes_internal_evidence, TestPhase5Complete.test_draft_cancelled_and_wrong_lot_returns_are_not_misallocated, TestPhase5Complete.test_evidence_private_and_immutable, TestPhase5Complete.test_hard_shortage_never_eligible_for_concession, TestPhase5Complete.test_historical_fields_survive_permitted_config_and_display_changes, TestPhase5Complete.test_immutable_snapshot_and_completed_stock, TestPhase5Complete.test_live_dashboard_is_bounded_and_performance_is_measured, TestPhase5Complete.test_loose_pieces_are_separate_and_unpalletized_is_not_a_pallet, TestPhase5Complete.test_management_filters_dates_trends_and_empty_state, TestPhase5Complete.test_mixed_product_pallet_quantities_do_not_multiply, TestPhase5Complete.test_no_lot_constraint_can_hide_behind_eligible_shade_error, TestPhase5Complete.test_normal_completion_snapshot_and_dashboard, TestPhase5Complete.test_packing_list_rejects_config_only_user_and_uncompleted, TestPhase5Complete.test_readiness_counts_unprepared_and_buckets_reconcile, TestPhase5Complete.test_real_100_box_manifest_example_and_pallet_reuse, TestPhase5Complete.test_rejected_and_pending_concessions_cannot_complete, TestPhase5Complete.test_repeat_order_requires_explicit_basis_for_prior_deviation, TestPhase5Complete.test_role_specific_report_view_metadata_and_navigation, TestPhase5Complete.test_search_filters_validate_source_and_support_full_choice_search, TestPhase5Complete.test_stock_failure_rolls_back_snapshot_and_concession_consumption, TestPhase5Complete.test_unauthorized_direct_pdf_export_and_report_id_filters, TestPhase5Complete.test_unverified_delivery_and_direct_done_are_blocked
+
+Exact results and per-criterion limitations: .test/phase5-acceptance-results.json.
+
+AC-35: Installation/upgrade/regression and release verification
+---------------------------------------------------------------
+
+OPEN: Phase 6 release-wide verification deferred; unavailable external Phase 4 upgrade NOT TESTED
+
+Source: models/dispatch_authorization.py, models/shipment.py, models/shipment_history.py, models/report_security.py
+
+Tests: TestPhase5Complete.test_approval_invalidates_on_quantity_change_and_refresh_is_pure, TestPhase5Complete.test_approved_deviation_consumes_only_after_completion, TestPhase5Complete.test_auditor_and_self_approver_have_no_completion_authority, TestPhase5Complete.test_backorders_are_separate_verified_completed_shipments, TestPhase5Complete.test_completed_dates_and_trend_use_user_timezone_boundaries, TestPhase5Complete.test_completed_multi_company_counts_pdf_and_export_are_isolated, TestPhase5Complete.test_completed_partial_returns_preserve_gross_and_net, TestPhase5Complete.test_concession_decision_durations_pending_population_and_history, TestPhase5Complete.test_customer_html_is_frozen_and_excludes_internal_evidence, TestPhase5Complete.test_draft_cancelled_and_wrong_lot_returns_are_not_misallocated, TestPhase5Complete.test_evidence_private_and_immutable, TestPhase5Complete.test_hard_shortage_never_eligible_for_concession, TestPhase5Complete.test_historical_fields_survive_permitted_config_and_display_changes, TestPhase5Complete.test_immutable_snapshot_and_completed_stock, TestPhase5Complete.test_live_dashboard_is_bounded_and_performance_is_measured, TestPhase5Complete.test_loose_pieces_are_separate_and_unpalletized_is_not_a_pallet, TestPhase5Complete.test_management_filters_dates_trends_and_empty_state, TestPhase5Complete.test_mixed_product_pallet_quantities_do_not_multiply, TestPhase5Complete.test_no_lot_constraint_can_hide_behind_eligible_shade_error, TestPhase5Complete.test_normal_completion_snapshot_and_dashboard, TestPhase5Complete.test_packing_list_rejects_config_only_user_and_uncompleted, TestPhase5Complete.test_readiness_counts_unprepared_and_buckets_reconcile, TestPhase5Complete.test_real_100_box_manifest_example_and_pallet_reuse, TestPhase5Complete.test_rejected_and_pending_concessions_cannot_complete, TestPhase5Complete.test_repeat_order_requires_explicit_basis_for_prior_deviation, TestPhase5Complete.test_role_specific_report_view_metadata_and_navigation, TestPhase5Complete.test_search_filters_validate_source_and_support_full_choice_search, TestPhase5Complete.test_stock_failure_rolls_back_snapshot_and_concession_consumption, TestPhase5Complete.test_unauthorized_direct_pdf_export_and_report_id_filters, TestPhase5Complete.test_unverified_delivery_and_direct_done_are_blocked
+
+Exact results and per-criterion limitations: .test/phase5-acceptance-results.json.
+
+Requested Phase 5 cases
+-----------------------
+
+P5-T01: PASSED; TestPhase5Complete.test_normal_completion_snapshot_and_dashboard; 
+
+P5-T02: PASSED; TestPhase5.test_empty_authorized_dashboard; 
+
+P5-T03: PASSED; TestPhase5.test_completed_and_cancelled_verifications_excluded; 
+
+P5-T04: PASSED; TestPhase5.test_revision_counts_and_drilldowns_reconcile; 
+
+P5-T05: PASSED; TestPhase5Complete.test_readiness_counts_unprepared_and_buckets_reconcile; 
+
+P5-T06: PASSED; TestPhase5.test_stale_queue_evaluation_is_live_and_non_mutating; 
+
+P5-T07: PASSED; TestPhase5Complete.test_approval_invalidates_on_quantity_change_and_refresh_is_pure; 
+
+P5-T08: PASSED; TestPhase5Complete.test_normal_completion_snapshot_and_dashboard; 
+
+P5-T09: PASSED; TestPhase5Complete.test_approved_deviation_consumes_only_after_completion; 
+
+P5-T10: PASSED; TestPhase5Complete.test_real_100_box_manifest_example_and_pallet_reuse; 
+
+P5-T11: PASSED; TestPhase5Complete.test_loose_pieces_are_separate_and_unpalletized_is_not_a_pallet; 
+
+P5-T12: PASSED; TestPhase5Complete.test_normal_completion_snapshot_and_dashboard; 
+
+P5-T13: PASSED; TestPhase5Complete.test_historical_fields_survive_permitted_config_and_display_changes; 
+
+P5-T14: PASSED; TestPhase5Complete.test_loose_pieces_are_separate_and_unpalletized_is_not_a_pallet; 
+
+P5-T15: PASSED; TestPhase5Complete.test_real_100_box_manifest_example_and_pallet_reuse; 
+
+P5-T16: PASSED; TestPhase5Complete.test_management_filters_dates_trends_and_empty_state; 
+
+P5-T17: PASSED; TestPhase5Complete.test_completed_dates_and_trend_use_user_timezone_boundaries; 
+
+P5-T18: PASSED; TestPhase5.test_customer_warehouse_and_product_scope; 
+
+P5-T19: PASSED; TestPhase5.test_customer_warehouse_and_product_scope; 
+
+P5-T20: PASSED; TestPhase5Complete.test_mixed_product_pallet_quantities_do_not_multiply; 
+
+P5-T21: PASSED; TestPhase5.test_shade_and_calibre_must_match_same_line; 
+
+P5-T22: PASSED; TestPhase5Complete.test_readiness_counts_unprepared_and_buckets_reconcile; 
+
+P5-T23: PASSED; TestPhase5Complete.test_concession_decision_durations_pending_population_and_history; 
+
+P5-T24: PENDING / NOT FULLY VERIFIED; TestPhase5Complete.test_hard_shortage_never_eligible_for_concession; phase5-exact-integration-results.json:scenario C
+
+P5-T25: PASSED; TestPhase5Complete.test_mixed_product_pallet_quantities_do_not_multiply; 
+
+P5-T26: PASSED; TestPhase5.test_waiting_uses_submission_and_real_schedule; 
+
+P5-T27: PASSED; TestPhase5.test_missing_schedule_does_not_invent_deadline; 
+
+P5-T28: PASSED; TestPhase5Complete.test_concession_decision_durations_pending_population_and_history; 
+
+P5-T29: PASSED; TestPhase5Complete.test_concession_decision_durations_pending_population_and_history; 
+
+P5-T30: PASSED; TestPhase5Complete.test_repeat_order_requires_explicit_basis_for_prior_deviation; 
+
+P5-T31: PASSED; TestPhase2.test_p2_t40_missing_history_metadata; 
+
+P5-T32: PASSED; TestPhase5Complete.test_historical_fields_survive_permitted_config_and_display_changes; 
+
+P5-T33: PASSED; TestPhase5Complete.test_repeat_order_requires_explicit_basis_for_prior_deviation; 
+
+P5-T34: PASSED; TestPhase5Complete.test_completed_partial_returns_preserve_gross_and_net; 
+
+P5-T35: PASSED; TestPhase5Complete.test_draft_cancelled_and_wrong_lot_returns_are_not_misallocated; 
+
+P5-T36: PASSED; TestPhase5Complete.test_completed_partial_returns_preserve_gross_and_net; 
+
+P5-T37: PASSED; TestPhase5Complete.test_draft_cancelled_and_wrong_lot_returns_are_not_misallocated; 
+
+P5-T38: PASSED; TestPhase5Complete.test_completed_partial_returns_preserve_gross_and_net; 
+
+P5-T39: PASSED; TestPhase5Complete.test_completed_partial_returns_preserve_gross_and_net; 
+
+P5-T40: PASSED; TestPhase5Complete.test_real_100_box_manifest_example_and_pallet_reuse; 
+
+P5-T41: PASSED; TestPhase5Complete.test_real_100_box_manifest_example_and_pallet_reuse; 
+
+P5-T42: PASSED; TestPhase5Complete.test_mixed_product_pallet_quantities_do_not_multiply; 
+
+P5-T43: PASSED; TestPhase5Complete.test_loose_pieces_are_separate_and_unpalletized_is_not_a_pallet; 
+
+P5-T44: PENDING / NOT FULLY VERIFIED; TestPhase5Complete.test_customer_html_is_frozen_and_excludes_internal_evidence; pdf/render-results.json
+
+P5-T45: PENDING / NOT FULLY VERIFIED; TestPhase5Complete.test_packing_list_rejects_config_only_user_and_uncompleted; pdf/render-results.json
+
+P5-T46: PENDING / NOT FULLY VERIFIED; TestPhase5Complete.test_customer_html_is_frozen_and_excludes_internal_evidence; pdf/render-results.json
+
+P5-T47: PENDING / NOT FULLY VERIFIED; TestPhase5Complete.test_customer_html_is_frozen_and_excludes_internal_evidence; pdf/render-results.json
+
+P5-T48: PENDING / NOT FULLY VERIFIED; TestPhase5Complete.test_real_100_box_manifest_example_and_pallet_reuse; pdf/render-results.json
+
+P5-T49: PENDING / NOT FULLY VERIFIED; TestPhase5Complete.test_real_100_box_manifest_example_and_pallet_reuse; pdf/render-results.json
+
+P5-T50: PENDING / NOT FULLY VERIFIED; TestPhase5Complete.test_real_100_box_manifest_example_and_pallet_reuse; pdf/render-results.json
+
+P5-T51: PENDING / NOT FULLY VERIFIED; TestPhase5Complete.test_mixed_product_pallet_quantities_do_not_multiply; pdf/render-results.json
+
+P5-T52: PENDING / NOT FULLY VERIFIED; TestPhase5Complete.test_loose_pieces_are_separate_and_unpalletized_is_not_a_pallet; pdf/render-results.json
+
+P5-T53: PENDING / NOT FULLY VERIFIED; TestPhase5Complete.test_customer_html_is_frozen_and_excludes_internal_evidence; pdf/render-results.json
+
+P5-T54: PASSED; TestPhase5Complete.test_mixed_product_pallet_quantities_do_not_multiply; 
+
+P5-T55: PASSED; TestPhase5.test_configuration_only_cannot_call_reporting; 
+
+P5-T56: PASSED; TestPhase5Complete.test_completed_multi_company_counts_pdf_and_export_are_isolated; 
+
+P5-T57: PASSED; TestPhase5Complete.test_search_filters_validate_source_and_support_full_choice_search; 
+
+P5-T58: PASSED; TestPhase5Complete.test_unauthorized_direct_pdf_export_and_report_id_filters; 
+
+P5-T59: PASSED; TestPhase5Complete.test_completed_multi_company_counts_pdf_and_export_are_isolated; 
+
+P5-T60: PASSED; TestPhase5Complete.test_unauthorized_direct_pdf_export_and_report_id_filters; 
+
+P5-T61: PASSED; TestPhase5Complete.test_auditor_and_self_approver_have_no_completion_authority; 
+
+P5-T62: PASSED; TestPhase5Complete.test_unauthorized_direct_pdf_export_and_report_id_filters; 
+
+P5-T63: PASSED; TestPhase5Complete.test_approval_invalidates_on_quantity_change_and_refresh_is_pure; 
+
+P5-T64: PASSED; ; phase5-frontend-state-results.json
+
+P5-T65: PASSED; TestPhase5.test_refresh_is_read_only_and_not_dispatch_authorization; 
+
+P5-T66: PASSED; TestPhase5Complete.test_immutable_snapshot_and_completed_stock; 
+
+P5-T67: PENDING / NOT FULLY VERIFIED; ; pdf/render-results.json
+
+P5-T68: PASSED; TestPhase5Complete.test_live_dashboard_is_bounded_and_performance_is_measured; 
+
+P5-T69: PASSED; TestPhase1.test_p1_t35_ordinary_stock_regression; 
+
+P5-T70: PASSED; ; phase5-completion-results.json:regression
