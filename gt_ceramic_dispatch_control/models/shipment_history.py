@@ -1,8 +1,8 @@
 # Copyright 2026 Golok Technology. License OPL-1.
 from collections import defaultdict
 
-from odoo import _, models
-from odoo.exceptions import AccessError
+from odoo import _, fields, models
+from odoo.exceptions import AccessError, ValidationError
 
 
 class HistoricalBaseline(models.Model):
@@ -49,6 +49,8 @@ class HistoricalBaseline(models.Model):
 
 class HistoryPlanning(models.TransientModel):
     _inherit = 'gt.ceramic.planning'
+    history_basis = fields.Selection([('requirement', 'Original matching requirement'),
+                                     ('actual', 'Actual previous shipment')], string='Repeat-order Basis')
 
     def _history(self):
         rows = super()._history()
@@ -75,10 +77,43 @@ class HistoryPlanning(models.TransientModel):
         return rows
 
     def action_copy_history(self):
-        # Existing explicit selection, reliability acknowledgment, current
-        # company/master checks and controlled revision action remain in force.
-        result = super().action_copy_history()
-        return result
+        self.ensure_one()
+        line = self._authorize_source()
+        line._authorize_requirements()
+        row = self.selected_row_id
+        if self.mode != 'history' or not row or row.wizard_id != self or not row.history_line_id:
+            raise ValidationError(_('Explicitly select the intended historical delivery combination.'))
+        row.check_access('read')
+        self._validate_history_line(line, row.history_line_id)
+        frozen = self.env['gt.ceramic.shipment.line'].search([
+            ('move_id', '=', row.history_line_id.move_id.id), ('lot_id', '=', row.history_line_id.lot_id.id)], limit=1)
+        if not frozen:
+            return super().action_copy_history()
+        if frozen.with_concession and not self.history_basis:
+            raise ValidationError(_('Choose original matching requirement or actual prior shipment explicitly. A previous concession is shipment-specific.'))
+        if self.history_basis == 'requirement':
+            shade, calibre, lot = frozen.baseline_shade_id, frozen.baseline_calibre_id, frozen.baseline_lot_id
+        else:
+            shade, calibre, lot = frozen.shade_id, frozen.calibre_id, frozen.lot_id
+        for master in (shade, calibre, lot):
+            master.check_access('read')
+            if not master or master.company_id != line.company_id:
+                raise ValidationError(_('Historical master references are no longer valid in this company.'))
+        if not shade.active or not calibre.active:
+            raise ValidationError(_('Select currently active shade and calibre masters for the new requirement.'))
+        if self.copy_mode == 'specific_lot':
+            metadata = self.env['gt.ceramic.lot.profile'].search([('lot_id', '=', lot.id), ('company_id', '=', line.company_id.id)], limit=1)
+            if not metadata or not metadata.metadata_complete or metadata.shade_id != shade or metadata.calibre_id != calibre:
+                raise ValidationError(_('The selected current lot does not match the chosen historical requirement basis.'))
+        values = {'ceramic_policy': self.copy_mode, 'ceramic_shade_id': shade.id, 'ceramic_calibre_id': calibre.id,
+            'ceramic_lot_id': lot.id if self.copy_mode == 'specific_lot' else False,
+            'ceramic_previous_line_id': row.history_line_id.id}
+        if line.ceramic_requirement_id:
+            action = line.action_ceramic_revise()
+            action['context'].update({'default_' + key: value for key, value in values.items()})
+            return action
+        line.write(values)
+        return {'type': 'ir.actions.act_window_close'}
 
 
 class CustomerHistory(models.Model):
