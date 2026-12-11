@@ -1,4 +1,4 @@
-Ceramic Dispatch Control — Phase 5 in progress
+Ceramic Dispatch Control - Phase 5 in progress
 =============================================
 
 Phase 5 status

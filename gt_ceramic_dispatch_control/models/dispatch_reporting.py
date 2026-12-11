@@ -52,6 +52,9 @@ class DispatchReporting(models.Model):
             raise AccessError(_('Selected companies are outside the active authorized scope.'))
         domain = [('company_id', 'in', companies), ('is_current', '=', True),
                   ('picking_id.state', 'not in', ['done', 'cancel']), ('state', 'not in', ['cancelled', 'superseded'])]
+        sales_only = not any(self.env.user.has_group('gt_ceramic_dispatch_control.group_' + role) for role in ROLES if role != 'sales_user')
+        if sales_only:
+            domain.append(('sale_ids', 'any', [('id', 'access', 'read')]))
         line_domain = []
         for key, model, field in (
             ('warehouse_id', 'stock.warehouse', 'warehouse_id'),
@@ -71,8 +74,13 @@ class DispatchReporting(models.Model):
             record.check_access('read')
             if record.company_id and record.company_id.id not in companies:
                 raise AccessError(_('Selected filter belongs to another company.'))
+            if key == 'customer_id' and sales_only and not self.env['sale.order'].search_count([
+                    ('company_id', 'in', companies), ('partner_id.commercial_partner_id', '=', record.commercial_partner_id.id)]):
+                raise AccessError(_('Selected customer has no authorized sales order in this scope.'))
             if key in ('product_id', 'shade_id', 'calibre_id'):
                 line_domain.append((field, '=', record.code if key in ('shade_id', 'calibre_id') else record.id))
+                if key in ('shade_id', 'calibre_id'):
+                    line_domain.append(('company_id', '=', record.company_id.id))
             else:
                 domain.append((field, '=', record.id))
         # One correlated relation domain keeps product, shade and calibre on the SAME line.

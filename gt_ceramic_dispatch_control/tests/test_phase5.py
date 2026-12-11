@@ -30,6 +30,7 @@ class TestPhase5(CeramicCase):
         cls.warehouse = cls.env['stock.warehouse'].search([('company_id', '=', cls.company.id)], limit=1)
         for user in (cls.operator, cls.inspector, cls.dispatch_manager, cls.auditor, cls.sales):
             user.write({'group_ids': [Command.link(cls.env.ref('stock.group_stock_user').id)]})
+        cls.sales.write({'group_ids': [Command.link(cls.env.ref('sales_team.group_sale_salesman').id)]})
 
     def setUp(self):
         super().setUp()
@@ -77,9 +78,53 @@ class TestPhase5(CeramicCase):
         with self.assertRaises(AccessError):
             self.reporting.get_inspection_dashboard({'warehouse_id': warehouse.id})
 
+    def test_real_selected_company_scopes_and_identical_master_codes(self):
+        self.document()
+        company = self.other_company
+        self.operator.write({'company_ids': [Command.set((self.company | company).ids)]})
+        warehouse = self.env['stock.warehouse'].search([('company_id', '=', company.id)], limit=1)
+        if not warehouse:
+            warehouse = self.env['stock.warehouse'].create({'name': 'Isolated reporting warehouse', 'code': 'IRB', 'company_id': company.id})
+        env = self.env(context=dict(self.env.context, allowed_company_ids=company.ids))
+        env['gt.ceramic.profile'].create({'company_id': company.id, 'product_id': self.product.id,
+            'length_mm': 600, 'width_mm': 600, 'pieces_per_box': 4, 'boxes_per_pallet': 40})
+        shade = env['gt.ceramic.shade'].create({'company_id': company.id, 'code': self.shade.code, 'name': 'Company B shade'})
+        calibre = env['gt.ceramic.calibre'].create({'company_id': company.id, 'code': self.calibre.code, 'name': 'Company B calibre'})
+        lot = env['stock.lot'].create({'company_id': company.id, 'product_id': self.product.id, 'name': 'Company B reporting lot'})
+        env['gt.ceramic.lot.profile'].create({'company_id': company.id, 'lot_id': lot.id,
+            'shade_id': shade.id, 'calibre_id': calibre.id, 'production_batch': 'B-REPORT'})
+        order = env['sale.order'].create({'partner_id': self.partner.id, 'company_id': company.id, 'warehouse_id': warehouse.id})
+        env['sale.order.line'].create({'order_id': order.id, 'product_id': self.product.id, 'product_uom_qty': 8})
+        order.action_confirm()
+        picking = order.picking_ids
+        move = picking.move_ids
+        env['stock.move.line'].create({'picking_id': picking.id, 'move_id': move.id, 'product_id': self.product.id,
+            'lot_id': lot.id, 'quantity': 8, 'picked': True, 'uom_id': self.product.uom_id.id,
+            'location_id': move.location_id.id, 'location_dest_id': move.location_dest_id.id})
+        picking.with_user(self.operator).action_ceramic_prepare()
+        report = self.reporting.with_context(allowed_company_ids=(self.company | company).ids)
+        self.assertEqual(report.get_inspection_dashboard()['total'], 1)
+        self.assertEqual(report.get_inspection_dashboard({'company_ids': company.ids})['total'], 1)
+        both = {'company_ids': (self.company | company).ids}
+        self.assertEqual(report.get_inspection_dashboard(both)['total'], 2)
+        self.assertEqual(report.get_inspection_dashboard(dict(both, shade_id=shade.id))['total'], 1)
+        self.assertEqual(report.get_inspection_dashboard(dict(both, shade_id=self.shade.id))['total'], 1)
+        self.assertEqual(report.get_inspection_dashboard(dict(both, calibre_id=calibre.id))['total'], 1)
+        with self.assertRaises(AccessError):
+            report.with_context(allowed_company_ids=self.company.ids).get_inspection_dashboard({'company_ids': company.ids})
+
     def test_missing_filter_record_rejected(self):
         with self.assertRaises(AccessError):
             self.reporting.get_inspection_dashboard({'customer_id': 2147483647})
+
+    def test_sales_dashboard_respects_sales_order_access(self):
+        doc = self.document()
+        self.assertEqual(self.reporting.with_user(self.sales).get_inspection_dashboard()['total'], 0)
+        with self.assertRaises(AccessError):
+            self.reporting.with_user(self.sales).get_inspection_dashboard({'customer_id': self.partner.id})
+        doc.sale_ids.sudo().user_id = self.sales
+        data = self.reporting.with_user(self.sales).get_inspection_dashboard({'customer_id': self.partner.id})
+        self.assertEqual(data['total'], 1)
 
     def test_revision_counts_and_drilldowns_reconcile(self):
         doc = self.verified()
