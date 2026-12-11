@@ -14,6 +14,11 @@ class ReadinessCache:
             ('company_id', 'in', companies), '|', ('lot_id', 'in', lots.ids), ('production_batch', 'in', batches)])
         self.shades = env['gt.ceramic.shade'].with_context(active_test=False).search([('company_id', 'in', companies)])
         self.calibres = env['gt.ceramic.calibre'].with_context(active_test=False).search([('company_id', 'in', companies)])
+        self.codes_by_company = {company: {
+            'shade': set(self.shades.filtered(lambda r: r.company_id.id == company).mapped('code')),
+            'calibre': set(self.calibres.filtered(lambda r: r.company_id.id == company).mapped('code')),
+            'batch': set(self.metadata.filtered(lambda r: r.company_id.id == company).mapped('production_batch')),
+        } for company in companies}
         self.baselines = self.dispatches.line_ids.requirement_id._baselines()
         self.attachments = env['ir.attachment'].search([('res_model', '=', 'gt.ceramic.dispatch'), ('res_id', 'in', self.dispatches.ids)])
         self.by_picking = {doc.picking_id.id: doc.id for doc in self.dispatches}

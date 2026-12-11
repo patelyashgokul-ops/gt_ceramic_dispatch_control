@@ -319,6 +319,7 @@ class PickingAuthorization(models.Model):
             raise ValidationError(_('Search only supported current readiness states.'))
         scope = self.env['gt.ceramic.dispatch']._management_scope({'company_ids': self.env.companies.ids})
         records = self.search(scope['open'])
+        records = records.with_context(_gt_ceramic_batch=ReadinessCache(self.env, records))
         return [('id', 'in', [p.id for p in records if p._ceramic_readiness()['key'] in values])]
 
     def _ceramic_readiness(self):
@@ -340,7 +341,7 @@ class PickingAuthorization(models.Model):
         except ValidationError as exc:
             return outcome('hard_blocked', str(exc))
         cache = self.env.context.get('_gt_ceramic_batch')
-        doc = (self.env['gt.ceramic.dispatch'].browse(cache.by_picking.get(self.id)) if isinstance(cache, ReadinessCache)
+        doc = (self.env['gt.ceramic.dispatch'].browse(cache.by_picking.get(self.id)).with_prefetch(cache.dispatches.ids) if isinstance(cache, ReadinessCache)
             else self.env['gt.ceramic.dispatch'].search([('picking_id', '=', self.id), ('is_current', '=', True)], limit=1))
         if not doc:
             return outcome('not_prepared', _('Prepare an independent physical verification.'))

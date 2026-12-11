@@ -43,18 +43,17 @@ class Reconciliation(models.AbstractModel):
             if isinstance(cache, ReadinessCache) else self.env['gt.ceramic.lot.profile'].with_context(active_test=False).search([
             ('company_id', '=', doc.company_id.id), ('lot_id', 'in', lines.lot_id.ids)]))
         by_lot = {r.lot_id.id: r for r in metadata}
-        known_codes = {
+        if isinstance(cache, ReadinessCache):
+            known_codes = cache.codes_by_company[doc.company_id.id]
+        else:
+            known_codes = {
             'shade': set(self.env['gt.ceramic.shade'].with_context(active_test=False).search([
                 ('company_id', '=', doc.company_id.id), ('code', 'in', obs.mapped('shade'))]).mapped('code')),
             'calibre': set(self.env['gt.ceramic.calibre'].with_context(active_test=False).search([
                 ('company_id', '=', doc.company_id.id), ('code', 'in', obs.mapped('calibre'))]).mapped('code')),
             'batch': set(self.env['gt.ceramic.lot.profile'].with_context(active_test=False).search([
                 ('company_id', '=', doc.company_id.id), ('production_batch', 'in', obs.mapped('batch'))]).mapped('production_batch')),
-        }
-        if isinstance(cache, ReadinessCache):
-            known_codes = {'shade': set(cache.shades.filtered(lambda r: r.company_id == doc.company_id).mapped('code')),
-                'calibre': set(cache.calibres.filtered(lambda r: r.company_id == doc.company_id).mapped('code')),
-                'batch': set(cache.metadata.filtered(lambda r: r.company_id == doc.company_id).mapped('production_batch'))}
+            }
         by_line = defaultdict(lambda: self.env['gt.ceramic.dispatch.observation'])
         for observation in obs:
             line = observation.line_id

@@ -9,9 +9,14 @@ class HistoricalBaseline(models.Model):
     _inherit = 'gt.ceramic.requirement'
 
     def _baselines(self, lines=None):
-        result = super()._baselines(lines)
         if not self:
-            return result
+            return {}
+        if lines is None:
+            lines = self.env['stock.move.line'].search([
+                ('move_id.sale_line_id', 'in', self.sale_line_id.ids), ('company_id', 'in', self.company_id.ids),
+                ('state', '=', 'done'), ('location_dest_id.usage', '=', 'customer'),
+                ('location_id.usage', '!=', 'customer'), ('move_id.origin_returned_move_id', '=', False), ('quantity', '>', 0)])
+        result = super()._baselines(lines)
         snapshots = self.env['gt.ceramic.shipment.line'].search([
             ('sale_line_id', 'in', self.sale_line_id.ids), ('company_id', 'in', self.company_id.ids)])
         by_sale = defaultdict(lambda: self.env['gt.ceramic.shipment.line'])
@@ -21,7 +26,7 @@ class HistoricalBaseline(models.Model):
             selected = by_sale[requirement.sale_line_id.id]
             if not selected:
                 continue
-            actual = requirement._outbound_lines()
+            actual = lines.filtered(lambda line: line.move_id.sale_line_id == requirement.sale_line_id)
             legacy = actual.filtered(lambda line: line.move_id not in selected.move_id)
             shades = selected.baseline_shade_id.ids
             calibres = selected.baseline_calibre_id.ids
