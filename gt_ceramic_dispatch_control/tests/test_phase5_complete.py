@@ -2,7 +2,7 @@
 import json
 import logging
 import time
-from datetime import timedelta
+from datetime import datetime, timedelta
 from unittest.mock import patch
 
 from odoo import Command, fields
@@ -428,3 +428,112 @@ class TestPhase5Complete(CeramicCase):
         self.assertEqual(len(service.get_management_dashboard(offset=20)['attention']), 10)
         self.assertFalse(any('id' in row for row in data['cards']))
         logging.getLogger(__name__).info('P5 COMPLETE performance: 30 submitted deliveries; 20-row attention page; %.3f seconds; %s SQL queries; warm fixture transaction', elapsed, count)
+
+    def test_completed_dates_and_trend_use_user_timezone_boundaries(self):
+        self.operator.tz = 'Asia/Kolkata'
+        for instant in (datetime(2026, 12, 10, 18, 29, 59), datetime(2026, 12, 10, 18, 30), datetime(2026, 12, 11, 18, 30)):
+            with patch.object(fields.Datetime, 'now', return_value=instant):
+                self.completed()
+        data = self.env['gt.ceramic.dispatch'].with_user(self.operator).get_management_dashboard(
+            {'date_from': '2026-12-11', 'date_to': '2026-12-11'}, grain='day')
+        self.assertEqual(next(r['value'] for r in data['quantities'] if r['key'] == 'shipments'), 1)
+        self.assertEqual(data['trend']['rows'][0]['label'], '2026-12-11')
+        self.assertEqual(data['trend']['rows'][0]['value'], 1)
+
+    def test_completed_multi_company_counts_pdf_and_export_are_isolated(self):
+        first = self.completed()
+        company = self.other_company
+        env = self.env(context=dict(self.env.context, allowed_company_ids=company.ids))
+        warehouse = env['stock.warehouse'].search([('company_id', '=', company.id)], limit=1)
+        if not warehouse:
+            warehouse = env['stock.warehouse'].create({'company_id': company.id, 'name': 'Shipment B Warehouse', 'code': 'SBC'})
+        env['gt.ceramic.profile'].create({'company_id': company.id, 'product_id': self.product.id,
+            'length_mm': 600, 'width_mm': 600, 'pieces_per_box': 4, 'boxes_per_pallet': 40})
+        shade = env['gt.ceramic.shade'].create({'company_id': company.id, 'name': 'B shade', 'code': self.shade.code})
+        calibre = env['gt.ceramic.calibre'].create({'company_id': company.id, 'name': 'B calibre', 'code': self.calibre.code})
+        lot = env['stock.lot'].create({'company_id': company.id, 'product_id': self.product.id, 'name': 'B-SHIPMENT-LOT'})
+        env['gt.ceramic.lot.profile'].create({'company_id': company.id, 'lot_id': lot.id, 'shade_id': shade.id,
+            'calibre_id': calibre.id, 'production_batch': 'B-SHIPMENT'})
+        env['stock.quant']._update_available_quantity(self.product, warehouse.lot_stock_id, 8, lot_id=lot)
+        order = env['sale.order'].create({'company_id': company.id, 'partner_id': self.partner.id, 'warehouse_id': warehouse.id})
+        env['sale.order.line'].create({'order_id': order.id, 'product_id': self.product.id, 'product_uom_qty': 8})
+        order.action_confirm()
+        order.picking_ids.action_assign()
+        order.picking_ids.move_ids.picked = True
+        self.verify_stock_picking(order.picking_ids)
+        order.picking_ids._action_done()
+        second = env['gt.ceramic.shipment'].search([('picking_id', '=', order.picking_ids.id)])
+        service = self.env['gt.ceramic.dispatch'].with_user(self.operator).with_context(allowed_company_ids=(self.company | company).ids)
+        for ids, expected in ((self.company.ids, 1), (company.ids, 1), ((self.company | company).ids, 2)):
+            data = service.get_management_dashboard({'company_ids': ids})
+            self.assertEqual(next(r['value'] for r in data['quantities'] if r['key'] == 'shipments'), expected)
+        data = service.get_management_dashboard({'company_ids': (self.company | company).ids, 'shade_id': shade.id})
+        self.assertEqual(next(r['value'] for r in data['quantities'] if r['key'] == 'shipments'), 1)
+        self.operator.write({'company_ids': [Command.set(self.company.ids)]})
+        with self.assertRaises(AccessError):
+            self.env['ir.actions.report'].with_user(self.operator).with_context(allowed_company_ids=self.company.ids)._render_qweb_pdf(
+                'gt_ceramic_dispatch_control.action_ceramic_packing_list', second.ids)
+        self.operator.write({'group_ids': [Command.link(self.env.ref('base.group_allow_export').id)]})
+        with self.assertRaises(AccessError):
+            second.with_user(self.operator).with_context(allowed_company_ids=self.company.ids).export_data(['name', 'full_boxes'])
+
+    def test_role_specific_report_view_metadata_and_navigation(self):
+        from lxml import etree
+        shipment = self.completed()
+        for user in (self.sales, self.operator, self.inspector, self.dispatch_manager, self.auditor):
+            for model, suffix in [('gt.ceramic.shipment', 'shipment'), ('gt.ceramic.shipment.line', 'shipment_line'),
+                                  ('gt.ceramic.shipment.pallet', 'shipment_pallet'), ('gt.ceramic.exception', 'exception'),
+                                  ('gt.ceramic.concession', 'concession'), ('gt.ceramic.return.analysis', 'return_analysis')]:
+                for kind in ('list', 'form', 'search'):
+                    view = self.env.ref('gt_ceramic_dispatch_control.view_' + suffix + '_' + kind)
+                    arch = self.env[model].with_user(user).get_view(view.id, kind)['arch']
+                    self.assertEqual(etree.fromstring(arch).tag, kind)
+        for action in (self.partner.action_ceramic_completed_history(), self.lot.action_ceramic_completed_history(),
+                       self.product.action_ceramic_completed_history(), shipment.picking_id.action_ceramic_shipments()):
+            self.assertEqual(self.env[action['res_model']].search_count(action['domain']), 1)
+        ordinary = self.make_user('p5_ordinary_inventory', 'reader')
+        ordinary.write({'group_ids': [Command.unlink(self.env.ref('gt_ceramic_dispatch_control.group_reader').id),
+                                      Command.link(self.env.ref('stock.group_stock_user').id)]})
+        plain = self.env['product.product'].create({'name': 'Ordinary UI regression', 'is_storable': True})
+        order = self.env['sale.order'].create({'partner_id': self.partner.id})
+        self.env['sale.order.line'].create({'order_id': order.id, 'product_id': plain.id, 'product_uom_qty': 1})
+        order.action_confirm()
+        arch = self.env['stock.picking'].with_user(ordinary).get_view(self.env.ref('stock.view_picking_form').id, 'form')['arch']
+        self.assertNotIn('name="ceramic_shipment_ids"', arch)
+        self.assertFalse(order.picking_ids.with_user(ordinary).read(['name'])[0]['name'] is False)
+
+    def test_mixed_product_pallet_quantities_do_not_multiply(self):
+        self.add_stock(quantity=8)
+        picking = self.prepared()
+        product = self.env['product.product'].create({'name': 'Second actual ceramic product', 'tracking': 'lot', 'is_storable': True})
+        self.make_profile(product_id=product.id, pieces_per_box=2, printed_coverage=1.44)
+        lot = self.make_lot(product_id=product.id, name='SECOND-PRODUCT-LOT')
+        self.make_metadata(lot_id=lot.id)
+        self.add_stock(product=product, lot=lot, quantity=6)
+        line = self.env['sale.order.line'].create({'order_id': picking.move_ids.sale_line_id.order_id.id,
+            'product_id': product.id, 'product_uom_qty': 6})
+        move = line.move_ids.filtered(lambda m: m.picking_id == picking)
+        move._do_unreserve()
+        self.env['stock.move.line'].create({'picking_id': picking.id, 'move_id': move.id, 'product_id': product.id,
+            'lot_id': lot.id, 'quantity': 6, 'picked': True, 'uom_id': product.uom_id.id,
+            'location_id': picking.location_id.id, 'location_dest_id': picking.location_dest_id.id})
+        doc = self.document(picking)
+        pallet = self.pallet(doc, 'MIXED-COMPLETED-PALLET')
+        for plan in doc.line_ids:
+            self.observe(doc, line_id=plan.id, product_id=plan.product_id.id, lot_id=plan.lot_id.id,
+                boxes=plan.boxes, shade=plan.shade, calibre=plan.calibre, batch=plan.batch, pallet_id=pallet.id)
+        doc.action_submit()
+        for observation in doc.observation_ids:
+            self.recount(observation)
+        doc.checklist_ids.with_user(self.inspector).write({'result': 'pass'})
+        self.assertTrue(doc.with_user(self.inspector).action_verify())
+        picking._action_done()
+        shipment = self.env['gt.ceramic.shipment'].search([('picking_id', '=', picking.id)])
+        self.assertEqual((len(shipment.line_ids), len(shipment.content_ids), shipment.actual_pallets, shipment.full_boxes, shipment.total_pieces), (2, 2, 1, 5, 14))
+        service = self.env['gt.ceramic.dispatch'].with_user(self.operator)
+        totals = {r['key']: r['value'] for r in service.get_management_dashboard()['quantities']}
+        self.assertEqual((totals['shipments'], totals['full_boxes'], totals['pallets']), (1, 5, 1))
+        filtered = service.get_management_dashboard({'product_id': product.id})
+        totals = {r['key']: r['value'] for r in filtered['quantities']}
+        self.assertEqual((totals['shipments'], totals['full_boxes'], totals['pallets']), (1, 3, 1))
+        self.assertEqual(filtered['warehouses'][0]['full_boxes'], 3)

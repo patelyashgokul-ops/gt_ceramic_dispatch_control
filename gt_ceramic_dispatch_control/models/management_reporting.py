@@ -169,6 +169,7 @@ class ManagementReporting(models.Model):
 
     @api.model
     def get_management_dashboard(self, filters=None, offset=0, grain='month', trend_metric='shipments'):
+        self = self.with_context(tz=self.env.user.tz or 'UTC')
         scope = self._management_scope(filters)
         if type(offset) is not int or not 0 <= offset <= 1000000:
             raise ValidationError(_('Invalid attention queue page.'))
