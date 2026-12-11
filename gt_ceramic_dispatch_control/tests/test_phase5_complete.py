@@ -90,6 +90,8 @@ class TestPhase5Complete(CeramicCase):
 
     def test_approved_deviation_consumes_only_after_completion(self):
         doc, request, evidence = self.approved_deviation()
+        self.assertEqual(json.loads(request.exception_id.expected), self.shade.code)
+        self.assertEqual(json.loads(request.exception_id.observed), 'S02')
         self.assertEqual(doc.picking_id._ceramic_readiness()['key'], 'ready_concession')
         self.assertEqual(request.state, 'approved')
         self.assertEqual(self.env['gt.ceramic.shipment'].search_count([]), 0)

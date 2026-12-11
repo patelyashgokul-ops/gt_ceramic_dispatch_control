@@ -100,7 +100,15 @@ class Reconciliation(models.AbstractModel):
             if not match['eligible']:
                 code = {'SHADE_MISMATCH': 'OBSERVED_SHADE_MISMATCH', 'CALIBRE_MISMATCH': 'OBSERVED_CALIBRE_MISMATCH',
                         'MISSING_LOT_METADATA': 'MISSING_CERAMIC_METADATA'}.get(match['reason_code'], 'UNSUPPORTED_CONFIGURATION')
-                issue(code, line, explanation=match['reason'], requirement=req)
+                expected, observed = None, None
+                if match['reason_code'] in ('SHADE_MISMATCH', 'CALIBRE_MISMATCH'):
+                    dimension = 'shade' if match['reason_code'] == 'SHADE_MISMATCH' else 'calibre'
+                    required = req['ceramic_' + dimension + '_id']
+                    if not required:
+                        required = self.env['gt.ceramic.' + dimension].browse(
+                            (baselines[req.id].get(dimension + '_ids') or [False])[0])
+                    expected, observed = required.code, meta[dimension + '_id'].code
+                issue(code, line, expected, observed, explanation=match['reason'], requirement=req)
                 if match['reason_code'] in ('SHADE_MISMATCH', 'CALIBRE_MISMATCH'):
                     results[-1]['concession_eligible'] = True
                 # A shipment can deviate in both dimensions. Do not hide the
@@ -108,7 +116,8 @@ class Reconciliation(models.AbstractModel):
                 if match['reason_code'] == 'SHADE_MISMATCH':
                     required = req.ceramic_calibre_id.id or (baselines[req.id].get('calibre_ids') or [False])[0]
                     if meta and required and meta.calibre_id.id != required:
-                        issue('OBSERVED_CALIBRE_MISMATCH', line, required, meta.calibre_id.id, requirement=req)
+                        issue('OBSERVED_CALIBRE_MISMATCH', line,
+                            self.env['gt.ceramic.calibre'].browse(required).code, meta.calibre_id.code, requirement=req)
                         results[-1]['concession_eligible'] = True
             actual = by_line[line.id].filtered(lambda o: o.lot_id == line.lot_id and not o.raw_lot)
             if not actual:
