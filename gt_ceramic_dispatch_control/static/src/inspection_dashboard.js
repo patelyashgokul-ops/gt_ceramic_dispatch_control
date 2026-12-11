@@ -12,7 +12,7 @@ export class InspectionDashboard extends Component {
     setup() {
         this.orm = useService("orm");
         this.action = useService("action");
-        this.state = proxy({ loading: true, error: "", data: null, options: {}, filters: {}, offset: 0, period: "all" });
+        this.state = proxy({ loading: true, error: "", data: null, options: {}, filters: {}, offset: 0, period: "all", grain: "month", metric: "shipments" });
         this.sequence = 0;
         this.filterFields = [
             ["company_ids", _t("Company")], ["warehouse_id", _t("Warehouse")],
@@ -29,8 +29,8 @@ export class InspectionDashboard extends Component {
         this.state.error = "";
         const filters = { ...this.state.filters };
         try {
-            const data = await this.orm.call("gt.ceramic.dispatch", "get_inspection_dashboard", [filters, this.state.offset]);
-            const options = loadOptions ? await this.orm.call("gt.ceramic.dispatch", "get_inspection_filter_options", [filters.company_ids || null]) : this.state.options;
+            const data = await this.orm.call("gt.ceramic.dispatch", "get_management_dashboard", [filters, this.state.offset, this.state.grain, this.state.metric]);
+            const options = loadOptions ? await this.orm.call("gt.ceramic.dispatch", "get_management_filter_options", [filters.company_ids || null]) : this.state.options;
             if (request === this.sequence) {
                 this.state.data = data;
                 this.state.options = options;
@@ -38,7 +38,7 @@ export class InspectionDashboard extends Component {
         } catch {
             if (request === this.sequence) {
                 this.state.data = null;
-                this.state.error = _t("Inspection data could not be loaded. Check your filters and access, then refresh.");
+                this.state.error = _t("Dispatch reporting could not be loaded. Check your filters and access, then refresh.");
             }
         } finally {
             if (request === this.sequence) this.state.loading = false;
@@ -53,7 +53,7 @@ export class InspectionDashboard extends Component {
             if (date_from) this.state.filters.date_from = date_from;
             if (date_to) this.state.filters.date_to = date_to;
         } else if (value) {
-            this.state.filters[key] = Number(value);
+            this.state.filters[key] = ["dispatch_status", "severity", "concession_state", "concession_date"].includes(key) ? value : Number(value);
         } else {
             delete this.state.filters[key];
         }
@@ -91,13 +91,22 @@ export class InspectionDashboard extends Component {
         await this.refresh();
     }
 
-    openDomain(domain) {
-        return this.action.doAction({ type: "ir.actions.act_window", name: _t("Physical Verification Reporting"),
-            res_model: "gt.ceramic.dispatch", views: [[false, "list"], [false, "form"]], domain });
+    async trendChange(key, event) {
+        this.state[key] = event.target.value;
+        await this.refresh();
     }
 
-    openRecord(id) {
-        return this.action.doAction({ type: "ir.actions.act_window", res_model: "gt.ceramic.dispatch", res_id: id, views: [[false, "form"]] });
+    format(value) {
+        return value === null || value === undefined ? _t("Not available") : Number(value).toLocaleString(undefined, { maximumFractionDigits: 4 });
+    }
+
+    openDomain(domain, model = "stock.picking") {
+        return this.action.doAction({ type: "ir.actions.act_window", name: _t("Physical Verification Reporting"),
+            res_model: model, views: [[false, "list"], [false, "form"]], domain });
+    }
+
+    openRecord(id, model = "stock.picking") {
+        return this.action.doAction({ type: "ir.actions.act_window", res_model: model, res_id: id, views: [[false, "form"]] });
     }
 }
 

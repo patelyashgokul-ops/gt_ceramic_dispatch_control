@@ -12,6 +12,12 @@ from odoo.exceptions import AccessError, ValidationError
 from .dispatch import fingerprint, lock_companies
 
 _DONE = object()
+
+
+class CompletionSink:
+    def __init__(self):
+        self.captures = []
+
 STATES = [('not_prepared', 'Not prepared'), ('preparing', 'Preparation in progress'),
           ('awaiting_inspection', 'Awaiting independent inspection'), ('hard_blocked', 'Hard blocked'),
           ('awaiting_concession', 'Awaiting concession'), ('concession_rejected', 'Concession rejected'),
@@ -147,7 +153,7 @@ class Concession(models.Model):
             cleaned.append(dict(vals, name='%s / %s' % (issue.picking_id.name, issue.code),
                 requested_by=self.env.uid, quantity=issue.quantity, state='draft', requested_at=False,
                 decided_at=False, consumed_at=False, invalidated_at=False, decision=False,
-                decided_by=False, decision_notes=False, approval_fingerprint=False))
+                decided_by=False))
         return super(Concession, self.with_context({k: v for k, v in self.env.context.items() if not k.startswith('default_')})).create(cleaned)
 
     def write(self, vals):
@@ -298,9 +304,19 @@ class DispatchAuthorization(models.Model):
 
 class PickingAuthorization(models.Model):
     _inherit = 'stock.picking'
-    ceramic_readiness = fields.Selection(STATES, compute='_compute_readiness', compute_sudo=False)
-    ceramic_readiness_reason = fields.Char(compute='_compute_readiness', compute_sudo=False)
-    ceramic_evaluated_at = fields.Datetime(compute='_compute_readiness', compute_sudo=False)
+    ceramic_readiness = fields.Selection(STATES + [('completed', 'Completed shipment'), ('cancelled', 'Cancelled')],
+        compute='_compute_readiness', search='_search_ceramic_readiness', compute_sudo=False, groups='gt_ceramic_dispatch_control.group_reader')
+    ceramic_readiness_reason = fields.Char(compute='_compute_readiness', compute_sudo=False, groups='gt_ceramic_dispatch_control.group_reader')
+    ceramic_evaluated_at = fields.Datetime(compute='_compute_readiness', compute_sudo=False, groups='gt_ceramic_dispatch_control.group_reader')
+
+    def _search_ceramic_readiness(self, operator, values):
+        if operator != 'in':
+            return NotImplemented
+        if any(value not in dict(STATES) for value in values):
+            raise ValidationError(_('Search only supported current readiness states.'))
+        scope = self.env['gt.ceramic.dispatch']._management_scope({'company_ids': self.env.companies.ids})
+        records = self.search(scope['open'])
+        return [('id', 'in', [p.id for p in records if p._ceramic_readiness()['key'] in values])]
 
     def _ceramic_readiness(self):
         self.ensure_one()
@@ -310,6 +326,8 @@ class PickingAuthorization(models.Model):
         def outcome(key, reason, dispatch=None):
             return {'key': key, 'reason': reason, 'dispatch_id': dispatch.id if dispatch else False,
                     'evaluated_at': fields.Datetime.to_string(fields.Datetime.now())}
+        if self.state in ('done', 'cancel'):
+            return outcome('completed' if self.state == 'done' else 'cancelled', _('Historical delivery; review immutable completed shipment evidence where available.'))
         if self.state == 'draft':
             return outcome('not_prepared', _('Confirm this delivery before preparing physical verification.'))
         try:
@@ -358,7 +376,7 @@ class PickingAuthorization(models.Model):
         self.ensure_one()
         result = self._ceramic_readiness()
         return {'type': 'ir.actions.client', 'tag': 'display_notification',
-                'params': {'title': dict(STATES)[result['key']], 'message': result['reason'], 'sticky': True,
+                'params': {'title': dict(self._fields['ceramic_readiness'].selection)[result['key']], 'message': result['reason'], 'sticky': True,
                            'type': 'success' if result['key'] in ('ready', 'ready_concession') else 'warning'}}
 
 
@@ -396,9 +414,13 @@ class CompletionMove(models.Model):
         guarded = self.with_context(_gt_ceramic_done=_DONE)
         with self.env.cr.savepoint():
             result = super(CompletionMove, guarded)._action_done(cancel_backorder=cancel_backorder)
-            for picking, doc, capture in captures:
-                self.env['gt.ceramic.shipment']._complete(picking, doc, capture)
-                doc.concession_ids.filtered(lambda r: r.state == 'approved').sudo()._consume()
+            sink = self.env.context.get('_gt_ceramic_capture_sink')
+            if isinstance(sink, CompletionSink):
+                sink.captures.extend(captures)
+            else:
+                for picking, doc, capture in captures:
+                    self.env['gt.ceramic.shipment']._complete(picking, doc, capture)
+                    doc.concession_ids.filtered(lambda r: r.state == 'approved').sudo()._consume()
         return result
 
     def write(self, vals):

@@ -13,7 +13,7 @@ class ManagementReporting(models.Model):
 
     @api.model
     def _management_scope(self, filters=None):
-        filters = filters or {}
+        filters = {} if filters is None else filters
         if not isinstance(filters, dict):
             raise ValidationError(_('Reporting filters must be a mapping.'))
         extra = {'dispatch_status', 'severity', 'concession_state', 'shipment_id', 'concession_date'}
@@ -117,6 +117,11 @@ class ManagementReporting(models.Model):
     def get_management_filter_options(self, company_ids=None):
         scope = self._management_scope({'company_ids': company_ids} if company_ids is not None else {})
         result = self.get_inspection_filter_options(company_ids)
+        profiles = self.env['gt.ceramic.profile'].with_context(active_test=False).search([('company_id', 'in', scope['companies'])])
+        products = {r['id']: r for r in result['product_id']}
+        for product in profiles.product_id[:200]:
+            products[product.id] = {'id': product.id, 'name': product.display_name}
+        result['product_id'] = list(products.values())[:200]
         for key, model, field, domain in (
             ('warehouse_id', 'gt.ceramic.shipment', 'warehouse_id', scope['headers']),
             ('customer_id', 'gt.ceramic.shipment', 'partner_id', scope['headers']),
@@ -175,7 +180,7 @@ class ManagementReporting(models.Model):
             attention = [row for row in attention if row['id'] in ids]
         open_count = sum(len(ids) for ids in statuses.values())
         cards = [{'key': key, 'label': label, 'count': len(statuses[key]),
-                  'model': 'stock.picking', 'domain': scope['open'] + [('id', 'in', statuses[key])]} for key, label in STATES]
+                  'model': 'stock.picking', 'domain': scope['open'] + [('ceramic_readiness', 'in', [key])]} for key, label in STATES]
         line_model = self.env['gt.ceramic.shipment.line']
         shipment_model = self.env['gt.ceramic.shipment']
         measure_names = ['full_boxes', 'loose_pieces', 'total_pieces', 'area_sqm', 'area_sqft']

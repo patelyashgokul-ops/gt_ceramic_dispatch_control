@@ -4,6 +4,7 @@ from collections import defaultdict
 
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, ValidationError
+from .dispatch_authorization import CompletionSink, _DONE
 
 
 class Frozen(models.AbstractModel):
@@ -349,12 +350,25 @@ class ShipmentPicking(models.Model):
     _inherit = 'stock.picking'
     ceramic_shipment_ids = fields.One2many('gt.ceramic.shipment', 'picking_id', readonly=True, copy=False)
 
+    def _action_done(self):
+        pending = self.filtered(lambda p: p.state != 'done')
+        if not pending:
+            return True
+        sink = CompletionSink()
+        with self.env.cr.savepoint():
+            result = super(ShipmentPicking, pending.with_context(_gt_ceramic_capture_sink=sink,
+                _gt_ceramic_done=_DONE, _gt_ceramic_batch=None))._action_done()
+            for picking, doc, capture in sink.captures:
+                self.env['gt.ceramic.shipment']._complete(picking, doc, capture)
+                doc.concession_ids.filtered(lambda r: r.state == 'approved').sudo()._consume()
+        return result
+
     def write(self, vals):
         if set(vals) & {'company_id', 'partner_id', 'location_id', 'location_dest_id', 'move_ids', 'move_line_ids', 'picking_type_id', 'state', 'date_done'}:
             done = self.filtered(lambda p: p.state == 'done')
             # Standard picking completion writes its actual completion timestamp
             # immediately after the move boundary creates the snapshot.
-            protected = set(vals) - {'date_done', 'priority'}
+            protected = set(vals) - {'priority'}
             if done and protected and self.env['gt.ceramic.shipment'].sudo().search_count([('picking_id', 'in', done.ids)]):
                 raise AccessError(_('Controlled completed deliveries cannot be reassigned or rewritten.'))
         if vals.get('state') == 'done':
